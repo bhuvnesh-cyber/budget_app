@@ -51,50 +51,50 @@ const C={
 
 /* ══════════════════════════ CATEGORY TREE ══════════════════════════ */
 const CATEGORIES=[
-  {id:'fixed',name:'Fixed Expenses',icon:'\uD83C\uDFE0',color:'#EF5350',subs:[
-    {id:'rent',name:'Rent',icon:'\uD83C\uDFE0'},
-    {id:'milk',name:'Milk',icon:'\uD83E\uDD5B'},
-    {id:'electricity',name:'Electricity',icon:'\u26A1'},
-    {id:'furniture',name:'Furniture Bill',icon:'\uD83E\uDE91'},
-    {id:'wifi',name:'WiFi',icon:'\uD83D\uDCF6'},
-    {id:'maid',name:'Maid',icon:'\uD83E\uDDF9'},
-    {id:'garbage',name:'Garbage',icon:'\uD83D\uDDD1\uFE0F'},
-    {id:'schoolfees',name:'School Fees',icon:'\uD83C\uDF93'},
+  {id:'fixed',name:'Fixed Expenses',icon:'🏠',color:'#EF5350',subs:[
+    {id:'rent',name:'Rent',icon:'🏠'},
+    {id:'milk',name:'Milk',icon:'🥛'},
+    {id:'electricity',name:'Electricity',icon:'⚡'},
+    {id:'furniture',name:'Furniture Bill',icon:'🪑'},
+    {id:'wifi',name:'WiFi',icon:'📶'},
+    {id:'maid',name:'Maid',icon:'🧹'},
+    {id:'garbage',name:'Garbage',icon:'🗑️'},
+    {id:'schoolfees',name:'School Fees',icon:'🎓'},
   ]},
-  {id:'savings',name:'Savings',icon:'\uD83D\uDCB0',color:'#66BB6A',subs:[
-    {id:'mf',name:'Mutual Fund',icon:'\uD83D\uDCC8'},
-    {id:'rd',name:'RD',icon:'\uD83C\uDFE6'},
+  {id:'savings',name:'Savings',icon:'💰',color:'#66BB6A',subs:[
+    {id:'mf',name:'Mutual Fund',icon:'📈'},
+    {id:'rd',name:'RD',icon:'🏦'},
   ]},
-  {id:'credit',name:'Credit / Cashback',icon:'\uD83D\uDCB3',color:'#F59E0B',subs:[
+  {id:'credit',name:'Credit / Cashback',icon:'💳',color:'#F59E0B',subs:[
     // 'transfer': money you already had, just moved into a different form
     // (ATM withdrawal) — draws from the source's uncategorized pool like a
     // normal expense (clearing the pending amount), but isn't counted as
     // spending or added to income, since it's not gone or new.
     // 'income': genuinely new money (cashback, rewards) — added to income,
     // never drawn from any pool.
-    {id:'cash',name:'Cash',icon:'\uD83D\uDCB5',kind:'transfer'},
-    {id:'cardcashback',name:'Card Cashback',icon:'\uD83D\uDCB3',kind:'income'},
-    {id:'amazoncashback',name:'Amazon Cashback',icon:'\uD83D\uDECD\uFE0F',kind:'income'},
+    {id:'cash',name:'Cash',icon:'💵',kind:'transfer'},
+    {id:'cardcashback',name:'Card Cashback',icon:'💳',kind:'income'},
+    {id:'amazoncashback',name:'Amazon Cashback',icon:'🛍️',kind:'income'},
   ]},
-  {id:'variable',name:'Variable Expenses',icon:'\uD83D\uDED2',color:'#7E57C2',subs:[
-    {id:'vegetable',name:'Vegetable',icon:'\uD83E\uDD66'},
-    {id:'entertainment',name:'Entertainment',icon:'\uD83C\uDFAC'},
-    {id:'amazon',name:'Amazon',icon:'\uD83D\uDCE6'},
-    {id:'food',name:'Food',icon:'\uD83C\uDF5C'},
-    {id:'uber',name:'Uber',icon:'\uD83D\uDE97'},
-    {id:'grocery',name:'Grocery',icon:'\uD83D\uDECD\uFE0F'},
-    {id:'misc',name:'Misc',icon:'\uD83E\uDDFE'},
+  {id:'variable',name:'Variable Expenses',icon:'🛒',color:'#7E57C2',subs:[
+    {id:'vegetable',name:'Vegetable',icon:'🥦'},
+    {id:'entertainment',name:'Entertainment',icon:'🎬'},
+    {id:'amazon',name:'Amazon',icon:'📦'},
+    {id:'food',name:'Food',icon:'🍜'},
+    {id:'uber',name:'Uber',icon:'🚗'},
+    {id:'grocery',name:'Grocery',icon:'🛍️'},
+    {id:'misc',name:'Misc',icon:'🧾'},
   ]},
-  {id:'debts',name:'Debts',icon:'\uD83E\uDCB3',color:'#8D6E63',subs:[
-    {id:'familydebt',name:'Family Debts',icon:'\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67'},
-    {id:'personaldebt',name:'Personal Debts',icon:'\uD83E\uDDFE'},
+  {id:'debts',name:'Debts',icon:'🢳',color:'#8D6E63',subs:[
+    {id:'familydebt',name:'Family Debts',icon:'👨‍👩‍👧'},
+    {id:'personaldebt',name:'Personal Debts',icon:'🧾'},
   ]},
-  {id:'support',name:'Support',icon:'\uD83E\uDD1D',color:'#EC407A',subs:[
-    {id:'family',name:'Family',icon:'\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC66'},
+  {id:'support',name:'Support',icon:'🤝',color:'#EC407A',subs:[
+    {id:'family',name:'Family',icon:'👨‍👩‍👦'},
   ]},
 ];
 const ALL_SUBS=CATEGORIES.flatMap(c=>c.subs.map(s=>({...s,catId:c.id,catName:c.name,catColor:c.color})));
-const getCat=id=>CATEGORIES.find(c=>c.id===id)||{name:id,icon:'\uD83D\uDCB8',color:C.purple};
+const getCat=id=>CATEGORIES.find(c=>c.id===id)||{name:id,icon:'💸',color:C.purple};
 // Category list merged with any user-added custom subcategories
 // (data.customSubs — added from Settings). Custom subs behave exactly like
 // built-in ones everywhere: picker, budgets, History, Budget Watch, etc, all
@@ -103,14 +103,14 @@ function categoriesFor(data){
   const customs=(data&&data.customSubs)||[];
   if(!customs.length)return CATEGORIES;
   return CATEGORIES.map(c=>({...c,subs:customs.filter(cs=>cs.catId===c.id).length
-    ?[...c.subs,...customs.filter(cs=>cs.catId===c.id).map(cs=>({id:cs.id,name:cs.name,icon:cs.icon||'\u2795',kind:cs.kind}))]
+    ?[...c.subs,...customs.filter(cs=>cs.catId===c.id).map(cs=>({id:cs.id,name:cs.name,icon:cs.icon||'➕',kind:cs.kind}))]
     :c.subs}));
 }
 function allSubsFor(data){
   return categoriesFor(data).flatMap(c=>c.subs.map(s=>({...s,catId:c.id,catName:c.name,catColor:c.color})));
 }
 function getSubFor(id,data){
-  return allSubsFor(data).find(s=>s.id===id)||{name:id,icon:'\uD83D\uDCB8',catColor:C.purple,catId:'',catName:''};
+  return allSubsFor(data).find(s=>s.id===id)||{name:id,icon:'💸',catColor:C.purple,catId:'',catName:''};
 }
 // True only for subcategories explicitly marked kind:'income' (genuinely new
 // money — cashback, rewards). Everything else, including kind:'transfer'
@@ -161,9 +161,9 @@ function lastMonthFixedEntries(data,month,md){
 }
 
 /* ══════════════════════════ HELPERS ══════════════════════════ */
-const fmt=n=>'\u20B9'+Math.round((parseFloat(n)||0)*100)/100;
-const fmt2=n=>{const v=parseFloat(n)||0;return '\u20B9'+v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})};
-const fmtC=n=>{const v=Math.round(parseFloat(n)||0);return (v<0?'\u2212':'')+'\u20B9'+Math.abs(v).toLocaleString('en-IN')};
+const fmt=n=>'₹'+Math.round((parseFloat(n)||0)*100)/100;
+const fmt2=n=>{const v=parseFloat(n)||0;return '₹'+v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})};
+const fmtC=n=>{const v=Math.round(parseFloat(n)||0);return (v<0?'−':'')+'₹'+Math.abs(v).toLocaleString('en-IN')};
 const today=()=>new Date().toISOString().slice(0,10);
 const curYm=()=>today().slice(0,7);
 // "Today" / "Yesterday" / "Mon, 15 Aug" — used to group History into day
@@ -286,12 +286,12 @@ function MonthBar({month,setMonth}){
 
   return h('div',{style:{background:C.chrome,borderBottom:`1px solid ${C.border}`,boxShadow:C.shadow}},
     h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 16px 8px'}},
-      h('button',{onClick:()=>setMonth(m=>prevM(m)),style:{background:C.card2,border:`1px solid ${C.border2}`,color:C.indigo,fontSize:20,cursor:'pointer',padding:'8px 18px',borderRadius:12,fontWeight:700}},'\u2039'),
+      h('button',{onClick:()=>setMonth(m=>prevM(m)),style:{background:C.card2,border:`1px solid ${C.border2}`,color:C.indigo,fontSize:20,cursor:'pointer',padding:'8px 18px',borderRadius:12,fontWeight:700}},'‹'),
       h('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',gap:2}},
         h('span',{style:{color:C.text,fontWeight:800,fontSize:17}},monthLabel(month)),
         !isToday&&h('button',{onClick:()=>setMonth(curYm()),style:{border:'none',background:'none',color:C.indigo,fontSize:11,fontWeight:700,cursor:'pointer',padding:'2px 8px',textDecoration:'underline'}},'Jump to This Month')
       ),
-      h('button',{onClick:()=>setMonth(m=>nextM(m)),style:{background:C.card2,border:`1px solid ${C.border2}`,color:C.indigo,fontSize:20,cursor:'pointer',padding:'8px 18px',borderRadius:12,fontWeight:700}},'\u203A')
+      h('button',{onClick:()=>setMonth(m=>nextM(m)),style:{background:C.card2,border:`1px solid ${C.border2}`,color:C.indigo,fontSize:20,cursor:'pointer',padding:'8px 18px',borderRadius:12,fontWeight:700}},'›')
     ),
     h('div',{style:{display:'flex',gap:6,overflowX:'auto',padding:'0 12px 12px'}},
       tabs.map(t=>{
@@ -332,7 +332,7 @@ function CollapsibleSection({title,badge,defaultOpen,children}){
       style:{width:'100%',display:'flex',alignItems:'center',gap:8,padding:'13px 14px',background:C.card,borderRadius:open?'14px 14px 0 0':14,border:`1px solid ${C.border}`,cursor:'pointer',fontFamily:'inherit',textAlign:'left',boxShadow:C.shadowSm}},
       h('span',{style:{flex:1,fontSize:13,fontWeight:700,color:C.text}},title),
       badge!=null&&h('span',{style:{fontSize:11,fontWeight:700,color:C.text3,fontFamily:'monospace'}},badge),
-      h('span',{style:{fontSize:11,color:C.text3,display:'inline-block',transform:open?'rotate(180deg)':'none',transition:'transform .2s'}},'\u25BE')
+      h('span',{style:{fontSize:11,color:C.text3,display:'inline-block',transform:open?'rotate(180deg)':'none',transition:'transform .2s'}},'▾')
     ),
     open&&h('div',{style:{background:C.card,borderRadius:'0 0 14px 14px',border:`1px solid ${C.border}`,borderTop:'none',padding:'10px 14px 14px'}},children)
   );
@@ -403,7 +403,7 @@ function SwipeRow({onDelete,children}){
     h('div',{style:{position:'absolute',inset:0,display:'flex',justifyContent:'flex-end'}},
       h('button',{onClick:onDelete,
         style:{width:84,border:'none',background:C.red,color:'#fff',fontWeight:700,fontSize:10.5,cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:3}},
-        h('span',{style:{fontSize:16}},'\uD83D\uDDD1\uFE0F'),'Delete')
+        h('span',{style:{fontSize:16}},'🗑️'),'Delete')
     ),
     h('div',{onPointerDown:onDown,onPointerMove:onMove,onPointerUp:onUp,onPointerLeave:onUp,
       style:{position:'relative',background:C.card,transform:`translateX(${dx}px)`,transition:drag.current.swiping?'none':'transform .25s',touchAction:'pan-y'}},
@@ -544,7 +544,7 @@ function SaveBar({data,setData,month}){
         flash('Saved to Downloads');
       }
     }catch(err){
-      flash('Couldn\u2019t save \u2014 check your browser\u2019s download permission');
+      flash('Couldn’t save — check your browser’s download permission');
     }
   }
 
@@ -562,16 +562,16 @@ function SaveBar({data,setData,month}){
         setOpen(false);
         flash('Imported '+count+' month'+(count===1?'':'s'));
       }catch(err){
-        flash(err.message||'Couldn\u2019t read that file');
+        flash(err.message||'Couldn’t read that file');
       }
     };
-    reader.onerror=()=>flash('Couldn\u2019t read that file');
+    reader.onerror=()=>flash('Couldn’t read that file');
     reader.readAsText(file);
   }
 
   const tone=dirty?(nudge?C.red:C.orange):C.green;
   const toneBg=dirty?(nudge?C.redlt:C.orangelt):C.greenlt;
-  const status=!dirty?'Saved':(edits===0?'Not saved yet':'Unsaved \u00B7 '+edits+' edit'+(edits===1?'':'s'));
+  const status=!dirty?'Saved':(edits===0?'Not saved yet':'Unsaved · '+edits+' edit'+(edits===1?'':'s'));
 
   const btn=(label,onClick,primary)=>h('button',{onClick,
     style:{padding:'7px 14px',borderRadius:10,cursor:'pointer',fontFamily:'inherit',fontSize:12.5,fontWeight:800,whiteSpace:'nowrap',
@@ -586,14 +586,14 @@ function SaveBar({data,setData,month}){
           nudge?'Save before you move on':(dirty?'Your backup file is behind':'Backup file is up to date'))
       ),
       dirty&&btn('Save',()=>save(null),true),
-      btn(open?'\u00D7':'\u00B7\u00B7\u00B7',()=>setOpen(o=>!o),false)
+      btn(open?'×':'···',()=>setOpen(o=>!o),false)
     ),
     open&&h('div',{style:{display:'flex',flexDirection:'column',gap:8,padding:'12px 16px',background:C.card2,borderBottom:`1px solid ${C.border}`}},
       btn('Save '+monthLabel(month)+' only',()=>save(month),false),
       !dirty&&btn('Save all months again',()=>save(null),false),
-      btn('Import a backup file\u2026',()=>fileRef.current&&fileRef.current.click(),false),
+      btn('Import a backup file…',()=>fileRef.current&&fileRef.current.click(),false),
       h('div',{style:{fontSize:10.5,color:C.text3,fontWeight:600,lineHeight:1.5}},
-        'Files go to your Downloads folder. Keep them somewhere that backs up \u2014 Drive, Files, or your computer.')
+        'Files go to your Downloads folder. Keep them somewhere that backs up — Drive, Files, or your computer.')
     ),
     h('input',{ref:fileRef,type:'file',accept:'application/json,.json',onChange:importFile,style:{display:'none'}}),
     toast&&h('div',{style:{position:'fixed',left:16,right:16,bottom:100,zIndex:300,padding:'12px 16px',borderRadius:14,
@@ -631,7 +631,7 @@ function WeeklyInsights({data,md,month,onQuickCategorize}){
   if(rows.length===0)return null;
 
   return h(React.Fragment,null,
-    h(SectionTitle,null,'Weekly Insight \u2014 Variable Expenses'),
+    h(SectionTitle,null,'Weekly Insight — Variable Expenses'),
     h('div',{style:{padding:'0 16px',display:'flex',flexDirection:'column',gap:10}},
       rows.map(r=>h('div',{key:r.sub.id,onClick:()=>onQuickCategorize&&onQuickCategorize(r.sub.id),style:{background:C.card,borderRadius:14,padding:'10px 12px',boxShadow:C.shadowSm,border:`1px solid ${C.border}`,cursor:onQuickCategorize?'pointer':undefined}},
         h('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:8}},
@@ -646,7 +646,7 @@ function WeeklyInsights({data,md,month,onQuickCategorize}){
             style:{textAlign:'center',padding:'6px 2px 7px',borderRadius:9,background:w.status.bg,border:`1px solid ${w.status.color}22`}},
             h('div',{style:{fontSize:9,fontWeight:800,color:w.status.color,opacity:.75,letterSpacing:'.03em'}},'W'+w.week),
             h('div',{style:{fontSize:11.5,fontWeight:800,fontFamily:'monospace',color:w.status.color,lineHeight:1.35,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},
-              w.spent>0?fmtC(w.spent).replace('\u20B9',''):'\u2013')
+              w.spent>0?fmtC(w.spent).replace('₹',''):'–')
           ))
         )
       ))
@@ -655,341 +655,117 @@ function WeeklyInsights({data,md,month,onQuickCategorize}){
 }
 
 /* ══════════════════════════ DASHBOARD ══════════════════════════ */
+// Simplified Home: just the four things that matter day to day — what's been
+// spent per category, how much budget is left overall, what's really left
+// once this month's credit card dues are paid off, and the weekly pacing on
+// Variable Expenses. Everything else (day-of-month progress, auto-generated
+// "Insights", the elaborate daily/weekly Safe-to-Spend card, Payment Source
+// Split, and the Over/Under Budget Status list) has been removed on purpose
+// to keep this screen a quick glance rather than a report.
 function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
   const md=getMonth(data,month);
-  // Split the Credit/Cashback category by kind: 'income' subs (genuine new
-  // money — cashback, rewards) get added to income; 'transfer' subs (Cash —
-  // e.g. an ATM withdrawal) are excluded from spending totals too, but are
-  // NOT new money, so they don't inflate income either.
+
+  // Credit/Cashback is split by kind: 'income' subs (genuine new money —
+  // cashback, rewards) count toward income; 'transfer' subs (Cash, e.g. an
+  // ATM withdrawal) are excluded from spending but aren't new money either.
   const creditTxns=md.transactions.filter(t=>t.catId==='credit');
   const incomeAdditions=creditTxns.filter(t=>isIncomeSub(t.subId,data)).reduce((s,t)=>s+t.amount,0);
   const transferAmount=creditTxns.filter(t=>!isIncomeSub(t.subId,data)).reduce((s,t)=>s+t.amount,0);
   const income=monthIncome(md)+incomeAdditions;
-  const catSpentOnly=totalSpent(md)-incomeAdditions-transferAmount; // what you've actually categorized as an expense
-  const uncatTotal=uncategorizedTotal(md); // money spent but not yet sorted into a category
-  const totalReal=catSpentOnly+uncatTotal; // true total that's left your accounts this month
-  const savings=catSpent(md,'savings');
+  const catSpentOnly=totalSpent(md)-incomeAdditions-transferAmount;
+  const uncatTotal=uncategorizedTotal(md);
+  const totalReal=catSpentOnly+uncatTotal;
   const remaining=income-totalReal;
   const overspent=totalReal>income?totalReal-income:0;
   const budgetTot=totalBudget(md,data);
-  const budgetLeft=budgetTot-catSpentOnly; // budget still available across all categories
-  const budgetPct=budgetTot?catSpentOnly/budgetTot*100:0;
-  const[expandedCats,setExpandedCats]=useState({}); // catId -> bool, drill into subcategories inline
+  const budgetLeft=budgetTot-catSpentOnly;
 
-  // How far through the month "today" is — 0% for a future month, 100% for a
-  // finished one, otherwise today's actual position — shown as a slim pacing
-  // strip so there's a sense of time passing even with no budgets set at all.
-  const totalDaysInMonth=daysInMonth(month);
-  const dayOfMonth=month<curYm()?totalDaysInMonth:(month>curYm()?0:Number(today().slice(8,10)));
-  const monthProgressPct=totalDaysInMonth?dayOfMonth/totalDaysInMonth*100:0;
-  const monthProgressLabel=month>curYm()?'Upcoming month':month<curYm()?'Month complete':'Day '+dayOfMonth+' of '+totalDaysInMonth;
-
-  // Every category that has a budget or some spending, with its own budget,
-  // spend, and what's left of it. Credit/Cashback is excluded — it's income,
-  // not a spending category, so it doesn't belong in a spending breakdown.
+  // Spent by Category — Fixed, Variable, Savings, Debts, Support. Credit is
+  // excluded, it's an income source, not something you'd set a spending
+  // budget against.
   const catRows=categoriesFor(data).filter(c=>c.id!=='credit').map(c=>{
     const sp=catSpent(md,c.id),bd=catBudgetSum(md,c.id,data);
     return{id:c.id,name:c.name,icon:c.icon,color:c.color,v:sp,budget:bd,left:bd-sp};
   }).filter(r=>r.v>0||r.budget>0).sort((a,b)=>b.v-a.v);
-  const catTotal=catRows.reduce((s,c)=>s+c.v,0);
 
-  // Pace the Variable Expenses budget across the rest of the month: what's
-  // left, spread over the days that are actually still ahead of you.
-  const varBudget=catBudgetSum(md,'variable',data);
-  const varSpent=catSpent(md,'variable');
-  const varLeft=varBudget-varSpent;
-  const daysLeft=daysLeftIn(month);
-  const weeksLeft=daysLeft/7;
-  const safeDay=daysLeft>0?Math.max(0,varLeft)/daysLeft:0;
-  // With under a week to go, a full week's pace would overstate what's there,
-  // so the weekly figure never promises more than the money that remains.
-  const safeWeek=Math.min(Math.max(0,varLeft),safeDay*7);
-
-  // Credit/Cashback transactions never came out of a payment source in the
-  // "money spent" sense, so they're excluded from the source split too.
-  const srcSegs=SOURCES.map(s=>({v:md.transactions.filter(t=>t.source===s.id&&t.catId!=='credit').reduce((a,t)=>a+t.amount,0),color:s.color,name:s.short}));
-
-  // Every subcategory with a budget or spend, with full status info. Credit
-  // is excluded here too — cashback isn't something you'd track against a
-  // spending budget.
-  const allRows=allSubsFor(data).filter(s=>s.catId!=='credit').map(s=>{
-    const b=subBudget(md,s.id),sp=subSpent(md,s.id);
-    return{...s,budget:b,spent:sp,left:b-sp,status:statusFor(sp,b),pct:b?sp/b*100:(sp>0?101:0)};
-  }).filter(r=>r.budget>0||r.spent>0)
-    .sort((a,b)=>b.pct-a.pct);
-  // Over Budget is scoped to Variable Expenses — that's where overspending
-  // risk actually concentrates (food, entertainment, uber...). Under Budget
-  // is scoped to Fixed Expenses — those bills are normally constant, so
-  // coming in under budget there is the meaningful "extra room" signal
-  // (a lower electricity bill, a WiFi discount, etc).
-  const overRows=allRows.filter(r=>r.catId==='variable'&&r.status.label==='Over Budget');
-  const underRows=allRows.filter(r=>r.catId==='fixed'&&r.budget>0&&r.spent>0&&r.spent<r.budget);
-  const totalOverspent=overRows.reduce((s,r)=>s+(r.budget>0?(r.spent-r.budget):r.spent),0);
-  const totalSurplus=underRows.reduce((s,r)=>s+(r.budget-r.spent),0);
-  const netPosition=totalSurplus-totalOverspent;
-
-  // Exactly three insights, nothing else:
-  // 1. Every Variable Expenses subcategory over its pro-rated share of THIS
-  //    WEEK's budget (monthly budget ÷ number of Sundays in the month, same
-  //    split the Weekly Insight cards use) — one line per offending category.
-  // 2. If every category used its ENTIRE allocated monthly budget — the
-  //    planned best/worst case cash position for the month as a whole.
-  // 3. This week's total Variable spend vs. this week's expected Variable
-  //    spend (monthly Variable budget ÷ number of weeks).
-  const insights=[];
-  if(month===curYm()){
-    const weekRanges=weekRangesForMonth(month);
-    const curWeekRange=weekRanges.find(r=>dayOfMonth>=r.start&&dayOfMonth<=r.end);
-    if(curWeekRange){
-      const variableCat=categoriesFor(data).find(c=>c.id==='variable');
-      (variableCat?variableCat.subs:[]).forEach(sub=>{
-        const budget=subBudget(md,sub.id);
-        if(budget<=0)return;
-        const weeklyBudget=budget/weekRanges.length;
-        const weekSpent=md.transactions.filter(t=>t.subId===sub.id)
-          .filter(t=>{const day=+t.date.slice(8,10);return day>=curWeekRange.start&&day<=curWeekRange.end})
-          .reduce((s,t)=>s+t.amount,0);
-        if(weekSpent>weeklyBudget){
-          insights.push({icon:sub.icon,before:sub.name+' is over its budget for this week \u2014 ',value:fmtC(weekSpent-weeklyBudget),after:' extra ('+fmtC(weekSpent)+' of '+fmtC(weeklyBudget)+').',color:C.red});
-        }
-      });
-      const weeklyVarBudget=varBudget/weekRanges.length;
-      const weekVarSpent=md.transactions.filter(t=>t.catId==='variable')
-        .filter(t=>{const day=+t.date.slice(8,10);return day>=curWeekRange.start&&day<=curWeekRange.end})
-        .reduce((s,t)=>s+t.amount,0);
-      if(varBudget>0){
-        insights.push(weekVarSpent<=weeklyVarBudget
-          ?{icon:'\uD83D\uDED2',before:'This week\u2019s Variable spend is ',value:fmtC(weekVarSpent),after:' of '+fmtC(weeklyVarBudget)+' expected.',color:C.green}
-          :{icon:'\uD83D\uDED2',before:'This week\u2019s Variable spend is ',value:fmtC(weekVarSpent),after:' \u2014 '+fmtC(weekVarSpent-weeklyVarBudget)+' over the '+fmtC(weeklyVarBudget)+' expected.',color:C.red});
-      }
-    }
-  }
-  if(transferAmount>0.5){
-    insights.push({icon:'\uD83D\uDCB5',before:'You have ',value:fmtC(transferAmount),after:' in cash this month (from ATM/withdrawals).',color:C.indigo});
-  }
-  if(incomeAdditions>0.5){
-    insights.push({icon:'\uD83C\uDF81',before:'You\u2019ve received ',value:fmtC(incomeAdditions),after:' extra from cashback/credits this month.',color:C.purple});
-  }
-  if(budgetTot>0){
-    const ifFullyUsed=income-budgetTot;
-    insights.push(ifFullyUsed>=0
-      ?{icon:'\uD83E\uDDEE',before:'If you use your entire budget ('+fmtC(budgetTot)+'), you\u2019ll have ',value:fmtC(ifFullyUsed),after:' left over.',color:C.green}
-      :{icon:'\uD83E\uDDEE',before:'If you use your entire budget ('+fmtC(budgetTot)+'), you\u2019ll be ',value:fmtC(-ifFullyUsed),after:' short.',color:C.red});
-  }
+  // Remaining After Credit Bills — your last saved Debit balance minus
+  // whatever's currently outstanding on SBI + YES (from the Balances page):
+  // the real cash left if both cards were paid off today. Falls back to this
+  // month's computed remaining (card dues unknown) if no balance is saved yet.
+  const bal=md.balances;
+  const cardDue=bal?(+bal.sbi||0)+(+bal.yes||0):0;
+  const remainingAfterCredit=bal?(+bal.debit||0)-cardDue:remaining-cardDue;
 
   return h('div',{style:{flex:1,overflowY:'auto',paddingBottom:90}},
     h(MonthBar,{month,setMonth}),
-    /* Month pacing strip — always shown, independent of any budget being set */
-    h('div',{style:{padding:'12px 16px 0'}},
-      h('div',{style:{display:'flex',justifyContent:'space-between',marginBottom:4}},
-        h('span',{style:{fontSize:11,fontWeight:600,color:C.text3}},monthProgressLabel),
-        month===curYm()&&h('span',{style:{fontSize:11,fontWeight:700,color:C.indigo,fontFamily:'monospace'}},Math.round(monthProgressPct)+'%')
-      ),
-      h(Bar,{pct:monthProgressPct,color:C.indigo})
-    ),
     overspent>0.5 && h('div',{style:{margin:'12px 16px 0',padding:'14px 16px',borderRadius:16,background:C.redlt,border:`1.5px solid ${C.red}`,display:'flex',alignItems:'center',gap:12}},
-      h('span',{style:{fontSize:'1.6rem'}},'\uD83D\uDD3A'),
+      h('span',{style:{fontSize:'1.6rem'}},'🔺'),
       h('div',{style:{flex:1}},
         h('div',{style:{fontWeight:800,color:C.red,fontSize:14}},'Over Income This Month'),
-        h('div',{style:{fontSize:12,color:C.text2}},'You\u2019ve spent more than you\u2019ve earned')
+        h('div',{style:{fontSize:12,color:C.text2}},'You’ve spent more than you’ve earned')
       ),
       h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.red,fontSize:16}},'+'+fmtC(overspent))
     ),
     uncatTotal>0.5 && h('div',{onClick:()=>{onQuickCategorize?onQuickCategorize(null):setPage('categorize')},style:{margin:'12px 16px 0',padding:'14px 16px',borderRadius:16,background:C.orangelt,border:`1.5px solid ${C.orange}`,display:'flex',alignItems:'center',gap:12,cursor:'pointer'}},
-      h('span',{style:{fontSize:'1.6rem'}},'\u26A0\uFE0F'),
+      h('span',{style:{fontSize:'1.6rem'}},'⚠️'),
       h('div',{style:{flex:1}},
         h('div',{style:{fontWeight:800,color:C.orange,fontSize:14}},'Uncategorized Spending'),
         h('div',{style:{fontSize:12,color:C.text2}},'Tap to categorize '+fmtC(uncatTotal))
       ),
       h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.orange,fontSize:16}},fmtC(uncatTotal))
     ),
-    overspent<=0.5&&uncatTotal<=0.5&&h('div',{style:{margin:'12px 16px 0',padding:'12px 16px',borderRadius:16,background:C.greenlt,border:`1.5px solid ${C.green}`,display:'flex',alignItems:'center',gap:10}},
-      h('span',{style:{fontSize:'1.3rem'}},'\u2705'),
-      h('div',{style:{flex:1}},
-        h('div',{style:{fontWeight:700,color:C.green,fontSize:13}},'You\u2019re on track'),
-        h('div',{style:{fontSize:11.5,color:C.text2}},'Nothing overspent, everything categorized')
-      )
-    ),
-    /* Insights — derived one-liners, led by the net budget position, shown
-       near the top since this is the "so what does it all mean" summary. */
-    insights.length>0&&h('div',{style:{margin:'12px 16px 0',background:C.card,borderRadius:16,boxShadow:C.shadow,border:`1px solid ${C.border}`,overflow:'hidden'}},
-      h('div',{style:{padding:'12px 16px 6px',fontSize:11,fontWeight:700,color:C.text3,letterSpacing:'.05em',textTransform:'uppercase'}},'\uD83D\uDCA1 Insights'),
-      insights.map((ins,i)=>h('div',{key:i,style:{display:'flex',alignItems:'flex-start',gap:9,padding:'7px 16px',paddingBottom:i===insights.length-1?12:7,borderTop:i>0?`1px solid ${C.border}`:'none',marginTop:i>0?4:0}},
-        h('span',{style:{fontSize:'0.95rem',flexShrink:0,lineHeight:1.5}},ins.icon),
-        h('span',{style:{fontSize:12.5,color:C.text2,fontWeight:600,lineHeight:1.5}},
-          ins.before,
-          h('span',{style:{fontWeight:800,color:ins.color,fontFamily:'monospace'}},ins.value),
-          ins.after
-        )
-      ))
-    ),
-    /* Summary cards */
-    h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,padding:'14px 16px 4px'}},
-      [['Income',income,C.green,'\uD83D\uDCB0'],['Expenses',catSpentOnly,C.red,'\uD83D\uDCB8'],
-       ['Savings',savings,C.purple,'\uD83D\uDCC8'],['Remaining',remaining,remaining>=0?C.green:C.red,'\uD83E\uDE99']].map(([l,v,col,ic])=>
-        h('div',{key:l,style:{background:C.card,borderRadius:16,padding:'14px',boxShadow:C.shadow,border:`1px solid ${C.border}`}},
-          h('div',{style:{fontSize:18,marginBottom:4}},ic),
-          h('div',{style:{fontSize:10.5,color:C.text3,fontWeight:600,marginBottom:3,letterSpacing:'.02em'}},l),
-          h(AnimatedNumber,{key:month,value:v,style:{display:'block',fontFamily:'monospace',fontWeight:800,color:col,fontSize:20,letterSpacing:'-.02em'}}),
-          l==='Expenses'&&uncatTotal>0.5&&h('div',{style:{fontSize:10,color:C.orange,fontWeight:600,marginTop:3}},'+ '+fmtC(uncatTotal)+' uncategorized'),
-          l==='Income'&&incomeAdditions>0.5&&h('div',{style:{fontSize:10,color:C.text3,fontWeight:600,marginTop:3}},'incl. '+fmtC(incomeAdditions)+' credits/cashback'),
-          l==='Remaining'&&uncatTotal>0.5&&h('div',{style:{fontSize:10,color:C.text3,fontWeight:500,marginTop:3}},'accounts for uncategorized too')
-        )
-      )
-    ),
-    /* Budget overview bar — now also shows what's left of the total budget */
-    h('div',{style:{margin:'10px 16px',padding:'14px 16px',background:C.card,borderRadius:16,boxShadow:C.shadow,border:`1px solid ${C.border}`}},
-      h('div',{style:{display:'flex',justifyContent:'space-between',marginBottom:6}},
-        h('span',{style:{fontSize:12.5,fontWeight:600,color:C.text}},'Total Budget Used'),
-        h('span',{style:{fontSize:13,fontWeight:700,color:C.text2,fontFamily:'monospace'}},fmtC(catSpentOnly)+' / '+fmtC(budgetTot))
-      ),
-      h(Bar,{pct:budgetPct,color:statusFor(catSpentOnly,budgetTot).color}),
-      h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:8}},
-        h('span',{style:{fontSize:11,fontWeight:500,color:C.text3}},budgetTot>0?Math.round(budgetPct)+'% used':'No budget set yet'),
-        budgetTot>0&&h('div',{style:{display:'flex',alignItems:'baseline',gap:3,fontSize:15,fontWeight:800,fontFamily:'monospace',color:leftColor(budgetLeft),letterSpacing:'-.01em'}},
-          h(AnimatedNumber,{key:month,value:Math.abs(budgetLeft)}),h('span',{style:{fontSize:11,fontWeight:600}},budgetLeft>=0?'left to spend':'over budget'))
-      )
-    ),
-    /* Safe to spend — paces what's left of Variable Expenses over the days ahead */
-    h('div',{style:{margin:'10px 16px',padding:'14px 16px',background:C.card,borderRadius:16,boxShadow:C.shadow,border:`1px solid ${C.border}`,borderLeft:`4px solid ${varBudget>0?leftColor(varLeft):C.border2}`}},
-      h('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:8}},
-        h('span',{style:{fontSize:16}},'\uD83D\uDED2'),
-        h('span',{style:{fontSize:13,fontWeight:700,color:C.text,flex:1}},'Safe to Spend'),
-        h('span',{style:{fontSize:10,fontWeight:700,color:C.text3,letterSpacing:'.05em'}},'VARIABLE EXPENSES')
-      ),
-      varBudget<=0&&h('div',{style:{fontSize:12.5,color:C.text2}},'Set a Variable Expenses budget in Settings and this will pace it across the days left in the month.'),
-      varBudget>0&&h('div',{style:{display:'flex',justifyContent:'space-between',fontSize:12,marginBottom:6}},
-        h('span',{style:{color:C.text2,fontFamily:'monospace',fontWeight:600}},fmtC(varSpent)+' of '+fmtC(varBudget)),
-        h('span',{style:{fontFamily:'monospace',fontWeight:800,color:leftColor(varLeft)}},leftLabel(varLeft))
-      ),
-      varBudget>0&&h(Bar,{pct:varSpent/varBudget*100,color:statusFor(varSpent,varBudget).color}),
-      varBudget>0&&varLeft>0&&daysLeft>0&&h('div',{style:{display:'flex',gap:10,marginTop:11}},
-        [[daysLeft>=7?'PER WEEK':'LEFT THIS WEEK',safeWeek],['PER DAY',safeDay]].map(([l,v])=>
-          h('div',{key:l,style:{flex:1,textAlign:'center',padding:'9px 6px',borderRadius:14,background:C.greenlt}},
-            h('div',{style:{fontSize:10,color:C.green,fontWeight:600,letterSpacing:'.06em'}},l),
-            h(AnimatedNumber,{key:month,value:v,style:{display:'block',fontSize:21,fontWeight:800,color:C.green,fontFamily:'monospace',letterSpacing:'-.01em'}})
-          ))
-      ),
-      varBudget>0&&varLeft>0&&daysLeft>0&&h('div',{style:{fontSize:11.5,color:C.text3,fontWeight:600,marginTop:7,textAlign:'center'}},
-        daysLeft+(daysLeft===1?' day':' days')+' left'+(daysLeft>=7?' \u00B7 about '+(Math.round(weeksLeft*10)/10)+' weeks to cover':' in '+monthLabel(month))),
-      varBudget>0&&varLeft>0&&daysLeft>0&&uncatTotal>0.5&&h('div',{style:{fontSize:11,color:C.orange,fontWeight:600,marginTop:5,textAlign:'center'}},
-        'Categorize the '+fmtC(uncatTotal)+' pending first \u2014 some of it may be variable spending.'),
-      varBudget>0&&varLeft<=0&&h('div',{style:{marginTop:10,padding:'10px 12px',borderRadius:12,background:C.redlt,fontSize:12.5,color:C.red,fontWeight:700}},
-        varLeft===0?'Budget fully used \u2014 nothing left for the rest of the month.':fmtC(-varLeft)+' past the variable budget with '+daysLeft+(daysLeft===1?' day':' days')+' to go.'),
-      varBudget>0&&varLeft>0&&daysLeft===0&&h('div',{style:{marginTop:10,padding:'10px 12px',borderRadius:12,background:C.card2,fontSize:12.5,color:C.text2,fontWeight:600}},
-        monthLabel(month)+' is finished \u2014 '+fmtC(varLeft)+' of this budget went unspent.')
-    ),
-    /* Category breakdown — horizontal bars + remaining budget per category */
-    h(SectionTitle,null,'Spending by Category'),
-    catRows.length>0&&h('div',{style:{display:'flex',justifyContent:'center',gap:14,padding:'0 16px 12px'}},
-      h('div',{style:{flex:1,textAlign:'center',padding:'8px 6px',borderRadius:14,background:C.card2}},
-        h('div',{style:{fontSize:10,color:C.text3,fontWeight:600,letterSpacing:'.06em'}},'SPENT'),
-        h(AnimatedNumber,{key:month,value:catTotal,style:{display:'block',fontSize:21,fontWeight:800,color:C.text,fontFamily:'monospace',letterSpacing:'-.01em'}})
-      ),
-      h('div',{style:{flex:1,textAlign:'center',padding:'8px 6px',borderRadius:14,background:budgetLeft>=0?C.greenlt:C.redlt}},
-        h('div',{style:{fontSize:10,color:leftColor(budgetLeft),fontWeight:600,letterSpacing:'.06em'}},budgetLeft>=0?'BUDGET LEFT':'OVER BUDGET'),
-        h(AnimatedNumber,{key:month,value:Math.abs(budgetLeft),style:{display:'block',fontSize:21,fontWeight:800,color:leftColor(budgetLeft),fontFamily:'monospace',letterSpacing:'-.01em'}})
-      )
-    ),
+    /* Spent by Category */
+    h(SectionTitle,null,'Spent by Category'),
     catRows.length===0&&h('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',padding:'32px 20px',color:C.text3}},
-      h('div',{style:{fontSize:'2.2rem',marginBottom:8}},'\uD83E\uDDFE'),
+      h('div',{style:{fontSize:'2.2rem',marginBottom:8}},'🧾'),
       h('div',{style:{fontWeight:700,color:C.text2,fontSize:14}},'No categorized spending yet'),
       h('div',{style:{fontSize:11.5,marginTop:3}},'Add an expense to see it broken down here')
     ),
     catRows.length>0&&h('div',{style:{padding:'0 16px'}},
-      catRows.map(s=>{
-        const subRows=allRows.filter(r=>r.catId===s.id);
-        const expanded=!!expandedCats[s.id];
-        return h('div',{key:s.id,style:{marginBottom:14}},
-          h('div',{onClick:()=>subRows.length>0&&setExpandedCats(e=>({...e,[s.id]:!e[s.id]})),style:{display:'flex',alignItems:'center',gap:8,marginBottom:5,cursor:subRows.length>0?'pointer':undefined}},
+      catRows.map(s=>
+        h('div',{key:s.id,style:{marginBottom:14,background:C.card,borderRadius:14,padding:'12px 14px',boxShadow:C.shadowSm,border:`1px solid ${C.border}`}},
+          h('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:6}},
             h('div',{style:{width:24,height:24,borderRadius:8,background:s.color+'18',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'0.8rem',flexShrink:0}},s.icon),
-            h('span',{style:{fontSize:13,color:C.text,fontWeight:600,flex:1}},s.name),
-            h('span',{style:{fontSize:12,color:C.text3,fontWeight:700,marginRight:8}},(catTotal?Math.round(s.v/catTotal*100):0)+'%'),
-            h('span',{style:{fontSize:13,color:C.text,fontWeight:800,fontFamily:'monospace'}},fmtC(s.v)),
-            subRows.length>0&&h('span',{style:{fontSize:10,color:C.text3,marginLeft:2,transform:expanded?'rotate(180deg)':'none',transition:'transform .2s',display:'inline-block'}},'\u25BE')
+            h('span',{style:{fontSize:13,color:C.text,fontWeight:700,flex:1}},s.name),
+            h('span',{style:{fontSize:13,color:C.text,fontWeight:800,fontFamily:'monospace'}},fmtC(s.v))
           ),
-          h(Bar,{pct:catTotal?s.v/catTotal*100:0,color:s.color}),
+          h(Bar,{pct:s.budget?s.v/s.budget*100:(s.v>0?100:0),color:s.budget?statusFor(s.v,s.budget).color:s.color}),
           h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:5}},
             h('span',{style:{fontSize:11.5,color:C.text3,fontWeight:600,fontFamily:'monospace'}},
-              s.budget>0?fmtC(s.v)+' of '+fmtC(s.budget)+' budget':'No budget set'),
+              s.budget>0?'of '+fmtC(s.budget)+' budget':'No budget set'),
             s.budget>0&&h('span',{style:{fontSize:12,fontWeight:800,fontFamily:'monospace',color:leftColor(s.left)}},leftLabel(s.left))
-          ),
-          expanded&&h('div',{style:{marginTop:10,marginLeft:8,paddingLeft:11,borderLeft:`2px solid ${C.border}`,display:'flex',flexDirection:'column',gap:8}},
-            subRows.map(r=>h('div',{key:r.id,onClick:()=>onQuickCategorize&&onQuickCategorize(r.id),style:{cursor:onQuickCategorize?'pointer':undefined}},
-              h('div',{style:{display:'flex',justifyContent:'space-between',marginBottom:3}},
-                h('span',{style:{fontSize:12,color:C.text2,fontWeight:600}},r.icon+' '+r.name),
-                h('span',{style:{fontSize:11,fontWeight:700,fontFamily:'monospace',color:r.status.color}},
-                  fmtC(r.spent)+(r.budget>0?' / '+fmtC(r.budget):''))
-              ),
-              h(Bar,{pct:r.budget?r.pct:(r.spent>0?100:0),color:r.status.color})
-            ))
           )
-        );
-      })
+        )
+      )
+    ),
+    /* Left to Spend */
+    h(SectionTitle,null,'Left to Spend'),
+    h('div',{style:{margin:'0 16px',padding:'16px',background:C.card,borderRadius:16,boxShadow:C.shadow,border:`1px solid ${C.border}`}},
+      budgetTot>0?h(React.Fragment,null,
+        h('div',{style:{display:'flex',justifyContent:'space-between',marginBottom:6}},
+          h('span',{style:{fontSize:12.5,fontWeight:600,color:C.text}},'Total Budget Used'),
+          h('span',{style:{fontSize:13,fontWeight:700,color:C.text2,fontFamily:'monospace'}},fmtC(catSpentOnly)+' / '+fmtC(budgetTot))
+        ),
+        h(Bar,{pct:catSpentOnly/budgetTot*100,color:statusFor(catSpentOnly,budgetTot).color}),
+        h('div',{style:{display:'flex',alignItems:'baseline',gap:6,marginTop:10}},
+          h(AnimatedNumber,{key:month,value:Math.abs(budgetLeft),style:{fontFamily:'monospace',fontWeight:900,fontSize:26,color:leftColor(budgetLeft)}}),
+          h('span',{style:{fontSize:12,fontWeight:700,color:leftColor(budgetLeft)}},budgetLeft>=0?'left to spend':'over budget')
+        )
+      ):h('div',{style:{fontSize:12.5,color:C.text2}},'Set category budgets in Settings to see how much you have left to spend.')
+    ),
+    /* Remaining After Credit Bills */
+    h(SectionTitle,null,'Remaining After Credit Bills'),
+    h('div',{style:{margin:'0 16px',padding:'16px',background:C.card,borderRadius:16,boxShadow:C.shadow,border:`1px solid ${C.border}`,borderLeft:`4px solid ${leftColor(remainingAfterCredit)}`}},
+      h('div',{style:{display:'flex',alignItems:'baseline',gap:6,marginBottom:6}},
+        h(AnimatedNumber,{key:month,value:Math.abs(remainingAfterCredit),style:{fontFamily:'monospace',fontWeight:900,fontSize:26,color:leftColor(remainingAfterCredit)}}),
+        h('span',{style:{fontSize:12,fontWeight:700,color:leftColor(remainingAfterCredit)}},remainingAfterCredit>=0?'left':'short')
+      ),
+      bal
+        ?h('div',{style:{fontSize:11.5,color:C.text3,fontWeight:600}},'Debit '+fmtC(bal.debit)+' − SBI '+fmtC(bal.sbi)+' − YES '+fmtC(bal.yes)+' outstanding')
+        :h('div',{style:{fontSize:11.5,color:C.orange,fontWeight:600}},'No balance saved yet — update Balances for an accurate figure. Shown using this month’s computed remaining instead.')
     ),
     /* Weekly Insight — Variable Expenses only */
     h(WeeklyInsights,{data,md,month,onQuickCategorize}),
-    /* Payment Source Split — demoted to collapsed-by-default: informative but
-       rarely the thing that prompts a decision day-to-day. */
-    h(CollapsibleSection,{title:'Payment Source Split'},
-      srcSegs.map(s=>h('div',{key:s.name,style:{marginBottom:10}},
-        h('div',{style:{display:'flex',justifyContent:'space-between',marginBottom:4}},
-          h('span',{style:{fontSize:13,color:C.text2,fontWeight:600}},s.name),
-          h('span',{style:{fontSize:13,color:C.text,fontWeight:700,fontFamily:'monospace'}},fmtC(s.v))
-        ),
-        h(Bar,{pct:catSpentOnly?s.v/catSpentOnly*100:0,color:s.color})
-      ))
-    ),
-    /* Budget Status — scoped on purpose: Over Budget only looks at Variable
-       Expenses (where overspending risk actually concentrates), Under Budget
-       only looks at Fixed Expenses (constant bills coming in lower than
-       planned is the meaningful "extra room" signal there). Replaces the old
-       catch-all Budget Watch list. */
-    (overRows.length>0||underRows.length>0)&&h(SectionTitle,null,'Budget Status'),
-    (overRows.length>0||underRows.length>0)&&h('div',{style:{padding:'0 16px'}},
-      h('div',{style:{display:'flex',gap:10,marginBottom:14}},
-        h('div',{style:{flex:1,textAlign:'center',padding:'10px 6px',borderRadius:14,background:C.redlt,border:`1px solid ${C.red}33`}},
-          h('div',{style:{fontSize:10,color:C.red,fontWeight:600,letterSpacing:'.05em'}},'OVERSPENT (VARIABLE)'),
-          h(AnimatedNumber,{key:month,value:totalOverspent,style:{display:'block',fontSize:19,fontWeight:800,color:C.red,fontFamily:'monospace',letterSpacing:'-.01em'}})
-        ),
-        h('div',{style:{flex:1,textAlign:'center',padding:'10px 6px',borderRadius:14,background:C.greenlt,border:`1px solid ${C.green}33`}},
-          h('div',{style:{fontSize:10,color:C.green,fontWeight:600,letterSpacing:'.05em'}},'AVAILABLE (FIXED)'),
-          h(AnimatedNumber,{key:month,value:totalSurplus,style:{display:'block',fontSize:19,fontWeight:800,color:C.green,fontFamily:'monospace',letterSpacing:'-.01em'}})
-        )
-      ),
-      h('div',{style:{textAlign:'center',fontSize:11.5,fontWeight:700,color:leftColor(netPosition),marginBottom:14}},
-        netPosition>=0?fmtC(netPosition)+' net still within budget overall':fmtC(-netPosition)+' net over budget overall'),
-      overRows.length>0&&h('div',{style:{fontSize:11,fontWeight:700,color:C.red,letterSpacing:'.04em',marginBottom:8}},'\uD83D\uDD34 VARIABLE \u2014 OVER BUDGET ('+overRows.length+')'),
-      overRows.map(r=>h('div',{key:r.id,onClick:()=>onQuickCategorize&&onQuickCategorize(r.id),style:{display:'flex',alignItems:'center',gap:9,background:C.card,borderRadius:12,padding:'8px 11px',marginBottom:6,boxShadow:C.shadowSm,border:`1px solid ${C.border}`,borderLeft:`3px solid ${C.red}`,cursor:onQuickCategorize?'pointer':undefined}},
-        h('div',{style:{width:28,height:28,borderRadius:9,background:C.red+'15',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'0.95rem',flexShrink:0}},r.icon),
-        h('div',{style:{flex:1,minWidth:0}},
-          h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8,marginBottom:3}},
-            h('span',{style:{fontSize:12.5,fontWeight:700,color:C.text,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},r.name),
-            h('span',{style:{fontSize:11,fontWeight:800,color:C.red,flexShrink:0}},r.budget>0?fmtC(r.spent-r.budget)+' extra':'no budget set')
-          ),
-          h(Bar,{pct:r.budget?r.pct:100,color:C.red})
-        ),
-        h('div',{style:{textAlign:'right',flexShrink:0,minWidth:50}},
-          h('div',{style:{fontSize:11,fontWeight:800,fontFamily:'monospace',color:C.text}},fmtC(r.spent)),
-          r.budget>0&&h('div',{style:{fontSize:9,fontWeight:700,fontFamily:'monospace',color:C.text3}},'of '+fmtC(r.budget))
-        )
-      )),
-      underRows.length>0&&h('div',{style:{fontSize:11,fontWeight:700,color:C.green,letterSpacing:'.04em',margin:overRows.length>0?'14px 0 8px':'0 0 8px'}},'\uD83D\uDFE2 FIXED \u2014 UNDER BUDGET ('+underRows.length+')'),
-      underRows.map(r=>h('div',{key:r.id,onClick:()=>onQuickCategorize&&onQuickCategorize(r.id),style:{display:'flex',alignItems:'center',gap:9,background:C.card,borderRadius:12,padding:'8px 11px',marginBottom:6,boxShadow:C.shadowSm,border:`1px solid ${C.border}`,borderLeft:`3px solid ${C.green}`,cursor:onQuickCategorize?'pointer':undefined}},
-        h('div',{style:{width:28,height:28,borderRadius:9,background:C.green+'15',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'0.95rem',flexShrink:0}},r.icon),
-        h('div',{style:{flex:1,minWidth:0}},
-          h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8,marginBottom:3}},
-            h('span',{style:{fontSize:12.5,fontWeight:700,color:C.text,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},r.name),
-            h('span',{style:{fontSize:11,fontWeight:800,color:C.green,flexShrink:0}},fmtC(r.budget-r.spent)+' left')
-          ),
-          h(Bar,{pct:r.pct,color:C.green})
-        ),
-        h('div',{style:{textAlign:'right',flexShrink:0,minWidth:50}},
-          h('div',{style:{fontSize:11,fontWeight:800,fontFamily:'monospace',color:C.text}},fmtC(r.spent)),
-          h('div',{style:{fontSize:9,fontWeight:700,fontFamily:'monospace',color:C.text3}},'of '+fmtC(r.budget))
-        )
-      ))
-    ),
     /* Floating quick-add — the single most common action, one tap away from
        anywhere on Home instead of requiring a trip through the bottom nav. */
     h('button',{onClick:()=>{onQuickCategorize?onQuickCategorize(null):setPage('categorize')},
@@ -1101,16 +877,16 @@ function BalancesPage({data,month,onSave,onModeChange,onDeleteLog,onAdjustBucket
 
   return h('div',{style:{flex:1,overflowY:'auto',paddingBottom:90}},
     h('div',{style:{padding:'16px 16px 4px'}},
-      h('div',{style:{fontSize:20,fontWeight:800,color:C.text}},'Update Balances \u2014 '+monthLabel(month)),
-      h('div',{style:{fontSize:13,color:C.text2,marginTop:2}},'New spending is calculated automatically from the change since your last update, and is added to '+monthLabel(month)+'\u2019s uncategorized pool.')
+      h('div',{style:{fontSize:20,fontWeight:800,color:C.text}},'Update Balances — '+monthLabel(month)),
+      h('div',{style:{fontSize:13,color:C.text2,marginTop:2}},'New spending is calculated automatically from the change since your last update, and is added to '+monthLabel(month)+'’s uncategorized pool.')
     ),
     !bal&&h('div',{style:{margin:'12px 16px 0',padding:'12px 14px',borderRadius:12,background:C.orangelt,border:`1px solid ${C.orange}`,fontSize:12.5,color:C.orange,fontWeight:600}},
-      '\u26A0\uFE0F No previous balance saved yet. The fields below are pre-filled with the starting assumption \u2014 Debit at your total income ('+fmtC(incomeTotal)+'), both cards at '+fmtC(0)+' outstanding \u2014 edit them to match your real balances, then Save.'
+      '⚠️ No previous balance saved yet. The fields below are pre-filled with the starting assumption — Debit at your total income ('+fmtC(incomeTotal)+'), both cards at '+fmtC(0)+' outstanding — edit them to match your real balances, then Save.'
     ),
     bal&&h('div',{style:{margin:'12px 16px 0',padding:'10px 14px',borderRadius:12,background:C.card2,fontSize:12,color:C.text2}},
-      'Last saved: Debit '+fmtC(bal.debit)+' \u00B7 SBI Outstanding '+fmtC(bal.sbi)+' \u00B7 YES Outstanding '+fmtC(bal.yes)
+      'Last saved: Debit '+fmtC(bal.debit)+' · SBI Outstanding '+fmtC(bal.sbi)+' · YES Outstanding '+fmtC(bal.yes)
     ),
-    h('div',{style:{margin:'8px 16px 0',fontSize:11.5,color:C.text3}},'\uD83D\uDCA1 Leave any field blank to keep it unchanged \u2014 blank does NOT mean zero.'),
+    h('div',{style:{margin:'8px 16px 0',fontSize:11.5,color:C.text3}},'💡 Leave any field blank to keep it unchanged — blank does NOT mean zero.'),
     h('div',{style:{padding:'16px'}},
       h('div',{style:{marginBottom:16}},
         h('div',{style:{fontSize:13,fontWeight:700,color:C.text,marginBottom:6}},'Debit Account Balance'),
@@ -1119,7 +895,7 @@ function BalancesPage({data,month,onSave,onModeChange,onDeleteLog,onAdjustBucket
       h('div',{style:{display:'flex',gap:8,marginBottom:14}},modeBtn('remaining','Enter Remaining Limit'),modeBtn('outstanding','Enter Outstanding')),
       [['SBI Card',sbiDisp,setSbiDisp,sbiLimit],['YES Card',yesDisp,setYesDisp,yesLimit]].map(([label,val,setter,limit])=>
         h('div',{key:label,style:{marginBottom:16}},
-          h('div',{style:{fontSize:13,fontWeight:700,color:C.text,marginBottom:6}},label+' \u2014 '+(isRemaining?'Remaining Available':'Outstanding Used')+(limit?'':' (set limit in Settings)')),
+          h('div',{style:{fontSize:13,fontWeight:700,color:C.text,marginBottom:6}},label+' — '+(isRemaining?'Remaining Available':'Outstanding Used')+(limit?'':' (set limit in Settings)')),
           h(NumField,{value:val,onChange:setter})
         )
       ),
@@ -1144,14 +920,14 @@ function BalancesPage({data,month,onSave,onModeChange,onDeleteLog,onAdjustBucket
       h('div',{style:{display:'flex',justifyContent:'space-between',fontSize:14,fontWeight:800,color:calc.totalNew>0?C.orange:C.text2,borderTop:`1px solid ${C.border}`,marginTop:6,paddingTop:8}},
         h('span',null,'Added to Uncategorized'),h('span',{style:{fontFamily:'monospace'}},fmtC(calc.totalNew))
       ),
-      calc.totalNew===0&&h('div',{style:{fontSize:11.5,color:C.text3,marginTop:6}},'No change detected \u2014 balances matched your last save exactly.')
+      calc.totalNew===0&&h('div',{style:{fontSize:11.5,color:C.text3,marginTop:6}},'No change detected — balances matched your last save exactly.')
     ),
     h('div',{style:{margin:'0 16px 16px'}},
       h('button',{onClick:()=>setShowAdjust(v=>!v),style:{width:'100%',padding:'12px',borderRadius:12,border:`1.5px dashed ${C.border2}`,background:'transparent',color:C.text2,fontWeight:700,fontSize:13,cursor:'pointer',fontFamily:'inherit',textAlign:'left'}},
-        (showAdjust?'\u25BE ':'\u25B8 ')+'Manually Adjust Uncategorized Buckets'
+        (showAdjust?'▾ ':'▸ ')+'Manually Adjust Uncategorized Buckets'
       ),
       showAdjust&&h('div',{style:{marginTop:8,padding:'14px',borderRadius:14,background:C.card,border:`1px solid ${C.border}`,boxShadow:C.shadow}},
-        h('div',{style:{fontSize:12,color:C.text2,marginBottom:12}},'Use this to correct '+monthLabel(month)+'\u2019s Debit / SBI / YES uncategorized totals directly \u2014 handy after moving to per-card tracking, or to match your real statements.'),
+        h('div',{style:{fontSize:12,color:C.text2,marginBottom:12}},'Use this to correct '+monthLabel(month)+'’s Debit / SBI / YES uncategorized totals directly — handy after moving to per-card tracking, or to match your real statements.'),
         [['Debit',adjDebit,setAdjDebit],['SBI',adjSbi,setAdjSbi],['YES',adjYes,setAdjYes]].map(([label,val,setter])=>
           h('div',{key:label,style:{display:'flex',alignItems:'center',gap:10,marginBottom:10}},
             h('span',{style:{fontSize:13,fontWeight:700,color:C.text,width:50}},label),
@@ -1159,16 +935,16 @@ function BalancesPage({data,month,onSave,onModeChange,onDeleteLog,onAdjustBucket
           )
         ),
         h('div',{style:{display:'flex',gap:8}},
-          h('button',{onClick:()=>{setAdjDebit('0');setAdjSbi('0');setAdjYes('0')},style:{padding:'12px 14px',borderRadius:12,border:`1.5px solid ${C.border2}`,background:C.card2,color:C.text2,fontWeight:700,fontSize:13,cursor:'pointer',fontFamily:'inherit'}},'Fill \u20B90'),
-          h('button',{onClick:saveAdjust,style:{flex:1,padding:'12px',borderRadius:12,border:'none',background:adjSaved?C.green:C.indigo,color:'#fff',fontWeight:800,fontSize:14,cursor:'pointer',fontFamily:'inherit'}},adjSaved?'\u2713 Adjusted':'Save Adjustment')
+          h('button',{onClick:()=>{setAdjDebit('0');setAdjSbi('0');setAdjYes('0')},style:{padding:'12px 14px',borderRadius:12,border:`1.5px solid ${C.border2}`,background:C.card2,color:C.text2,fontWeight:700,fontSize:13,cursor:'pointer',fontFamily:'inherit'}},'Fill ₹0'),
+          h('button',{onClick:saveAdjust,style:{flex:1,padding:'12px',borderRadius:12,border:'none',background:adjSaved?C.green:C.indigo,color:'#fff',fontWeight:800,fontSize:14,cursor:'pointer',fontFamily:'inherit'}},adjSaved?'✓ Adjusted':'Save Adjustment')
         )
       )
     ),
     h('div',{style:{margin:'0 16px 16px'}},
-      h('button',{onClick:()=>{if(confirm('Reset your saved Debit/SBI/YES balances? Your next Balances save will start fresh (using income as the baseline again). This month\u2019s uncategorized totals and transaction history are NOT affected.'))onResetBalances()},
+      h('button',{onClick:()=>{if(confirm('Reset your saved Debit/SBI/YES balances? Your next Balances save will start fresh (using income as the baseline again). This month’s uncategorized totals and transaction history are NOT affected.'))onResetBalances()},
         style:{width:'100%',padding:'12px',borderRadius:12,border:`1.5px solid ${C.orange}`,background:C.orangelt,color:C.orange,fontWeight:700,fontSize:13,cursor:'pointer',fontFamily:'inherit'}},'Reset Saved Balances / Start Fresh')
     ),
-    h(SectionTitle,null,'Balance Update History \u2014 '+monthLabel(month)),
+    h(SectionTitle,null,'Balance Update History — '+monthLabel(month)),
     h('div',{style:{padding:'0 16px'}},
       (curMd.balanceLog.length===0)&&h('div',{style:{fontSize:12.5,color:C.text3,padding:'4px 0 12px'}},'No balance updates logged for '+monthLabel(month)+' yet.'),
       curMd.balanceLog.length>0&&h('div',{style:{background:C.card,borderRadius:14,overflow:'hidden',boxShadow:C.shadow,border:`1px solid ${C.border}`}},
@@ -1184,16 +960,16 @@ function BalancesPage({data,month,onSave,onModeChange,onDeleteLog,onAdjustBucket
                   isLatest&&h('span',{style:{fontSize:10,fontWeight:800,color:C.indigo,background:C.indigolt,padding:'2px 6px',borderRadius:6}},'CURRENT'),
                   e.imported&&h('span',{style:{fontSize:10,fontWeight:800,color:C.text3,background:C.card2,padding:'2px 6px',borderRadius:6}},'IMPORTED')
                 ),
-                h('div',{style:{fontSize:11.5,color:C.text3,marginTop:2}},'Debit '+fmtC(e.debit)+' \u00B7 SBI '+fmtC(e.sbi)+' \u00B7 YES '+fmtC(e.yes)),
+                h('div',{style:{fontSize:11.5,color:C.text3,marginTop:2}},'Debit '+fmtC(e.debit)+' · SBI '+fmtC(e.sbi)+' · YES '+fmtC(e.yes)),
                 h('div',{style:{fontSize:11.5,color:e.totalNew>0?C.orange:C.text2,marginTop:2,fontWeight:700}},'Spend added: '+fmtC(e.totalNew))
               ),
               h('button',{onClick:()=>{
                   const msg=isLatest
-                    ?'Delete this update? This will UNDO it \u2014 it subtracts '+fmtC(e.totalNew)+' back out of '+monthLabel(month)+'\u2019s uncategorized total and restores '+monthLabel(month)+'\u2019s previous balances.'
-                    :'Delete this log entry? It\u2019s an older record, so removing it only tidies up your history \u2014 it won\u2019t change any current totals.';
+                    ?'Delete this update? This will UNDO it — it subtracts '+fmtC(e.totalNew)+' back out of '+monthLabel(month)+'’s uncategorized total and restores '+monthLabel(month)+'’s previous balances.'
+                    :'Delete this log entry? It’s an older record, so removing it only tidies up your history — it won’t change any current totals.';
                   if(confirm(msg))onDeleteLog(e.id);
                 },
-                style:{border:'none',background:C.redlt,color:C.red,borderRadius:9,width:32,height:32,fontSize:15,cursor:'pointer',fontWeight:700,flexShrink:0}},'\uD83D\uDDD1\uFE0F')
+                style:{border:'none',background:C.redlt,color:C.red,borderRadius:9,width:32,height:32,fontSize:15,cursor:'pointer',fontWeight:700,flexShrink:0}},'🗑️')
             )
           );
         })
@@ -1249,7 +1025,7 @@ function CategorizePage({data,month,prefillSubId,onAddTxn,onEditTxn,onDeleteTxn,
     // Credit/Cashback doesn't draw from the uncategorized pool at all — it's
     // logged directly as extra income, so there's no "available balance" to
     // exceed.
-    if(!isIncomeKind&&amt>availForSource+0.01){setErr('Amount exceeds '+getSrc(source).short+'\u2019s uncategorized balance ('+fmtC(availForSource)+')');flagField('amount',amountWrapRef);return}
+    if(!isIncomeKind&&amt>availForSource+0.01){setErr('Amount exceeds '+getSrc(source).short+'’s uncategorized balance ('+fmtC(availForSource)+')');flagField('amount',amountWrapRef);return}
     onAddTxn({id:genId(),date,amount:amt,catId,subId,source,desc:desc.trim()});
     setAmount('');setCatId('');setSubId('');setDesc('');setErr('');setErrField(null);
   }
@@ -1273,8 +1049,8 @@ function CategorizePage({data,month,prefillSubId,onAddTxn,onEditTxn,onDeleteTxn,
           ))
         )
       ),
-      total>0.5&&h('button',{onClick:()=>{if(confirm('Reset all uncategorized amounts (Debit/SBI/YES) to \u20B90 for '+monthLabel(month)+'? Already-categorized expenses are NOT affected \u2014 this just clears the pending pool.'))onResetUncategorized()},
-        style:{width:'100%',marginTop:10,padding:'9px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:'transparent',color:C.text2,fontWeight:700,fontSize:12,cursor:'pointer',fontFamily:'inherit'}},'Reset Uncategorized to \u20B90')
+      total>0.5&&h('button',{onClick:()=>{if(confirm('Reset all uncategorized amounts (Debit/SBI/YES) to ₹0 for '+monthLabel(month)+'? Already-categorized expenses are NOT affected — this just clears the pending pool.'))onResetUncategorized()},
+        style:{width:'100%',marginTop:10,padding:'9px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:'transparent',color:C.text2,fontWeight:700,fontSize:12,cursor:'pointer',fontFamily:'inherit'}},'Reset Uncategorized to ₹0')
     ),
     /* Repeat from Last Month — recurring fixed bills, one tap prefills category, sub AND amount.
        Given a tinted gradient card + a small repeat glyph so it visually reads
@@ -1286,7 +1062,7 @@ function CategorizePage({data,month,prefillSubId,onAddTxn,onEditTxn,onDeleteTxn,
           const sub=getSubFor(t.subId,data);
           return h('button',{key:t.subId,onClick:()=>{pickSub(sub);setAmount(String(t.amount));setSource(t.source)},
             style:{position:'relative',flexShrink:0,display:'flex',flexDirection:'column',alignItems:'flex-start',gap:2,padding:'8px 20px 7px 12px',borderRadius:12,border:`1px solid ${C.border2}`,background:`linear-gradient(135deg, ${C.indigolt} 0%, ${C.purplelt} 100%)`,cursor:'pointer',fontFamily:'inherit',boxShadow:C.shadowSm}},
-            h('span',{style:{position:'absolute',top:6,right:7,fontSize:10,color:C.indigo,opacity:.6}},'\u21BB'),
+            h('span',{style:{position:'absolute',top:6,right:7,fontSize:10,color:C.indigo,opacity:.6}},'↻'),
             h('span',{style:{fontSize:11.5,fontWeight:700,color:C.text,whiteSpace:'nowrap'}},sub.icon+' '+sub.name),
             h('span',{style:{fontSize:11,fontWeight:800,fontFamily:'monospace',color:C.indigo}},fmtC(t.amount))
           );
@@ -1313,7 +1089,7 @@ function CategorizePage({data,month,prefillSubId,onAddTxn,onEditTxn,onDeleteTxn,
     h('div',{style:{padding:'0 16px'}},
       h('div',{ref:amountWrapRef,style:{marginBottom:6,transition:'box-shadow .2s',...ringStyle(errField==='amount')}},h(NumField,{value:amount,onChange:setAmount,placeholder:'Amount'})),
       h('div',{style:{fontSize:11.5,color:isIncomeKind?C.indigo:C.text3,fontWeight:isIncomeKind?700:400,marginBottom:12}},
-        isIncomeKind?'\uD83D\uDCB0 Adds directly to this month\u2019s income \u2014 no pool limit':'Max from '+getSrc(source).short+': '+fmtC(availForSource)),
+        isIncomeKind?'💰 Adds directly to this month’s income — no pool limit':'Max from '+getSrc(source).short+': '+fmtC(availForSource)),
       h('div',{ref:catRowRef,style:{marginBottom:12,transition:'box-shadow .2s',padding:errField==='cat'?4:0,...ringStyle(errField==='cat')}},
         h('div',{style:{display:'flex',gap:8,overflowX:'auto',paddingBottom:4}},
           CATEGORIES.map(c=>h('button',{key:c.id,onClick:()=>{setCatId(c.id);setSubId('')},
@@ -1348,7 +1124,7 @@ function CategorizePage({data,month,prefillSubId,onAddTxn,onEditTxn,onDeleteTxn,
         h('input',{type:'date',value:date,onChange:e=>setDate(e.target.value),style:{flex:1,padding:'10px 12px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:13,color:C.text,fontFamily:'inherit',outline:'none'}}),
         date!==today()&&h('button',{onClick:()=>setDate(today()),style:{padding:'0 16px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,color:C.indigo,fontWeight:700,fontSize:12,cursor:'pointer',fontFamily:'inherit',whiteSpace:'nowrap'}},'Today')
       ),
-      h('input',{value:desc,onChange:e=>setDesc(e.target.value),placeholder:'\uD83D\uDCDD Description (optional)',
+      h('input',{value:desc,onChange:e=>setDesc(e.target.value),placeholder:'📝 Description (optional)',
         style:{width:'100%',padding:'10px 12px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:14,color:C.text,fontFamily:'inherit',outline:'none',marginBottom:12}}),
       err&&h('div',{style:{color:C.red,fontSize:12,fontWeight:600,marginBottom:10}},err),
       h('button',{onClick:save,style:{width:'100%',padding:'15px',borderRadius:14,border:'none',background:C.grad,color:'#fff',fontWeight:800,fontSize:16,cursor:'pointer',fontFamily:'inherit'}},'Add Expense')
@@ -1358,20 +1134,20 @@ function CategorizePage({data,month,prefillSubId,onAddTxn,onEditTxn,onDeleteTxn,
       h('div',{style:{background:C.card,borderRadius:14,overflow:'hidden',boxShadow:C.shadow,border:`1px solid ${C.border}`}},
         recent.map((t,i)=>{
           const sub=getSubFor(t.subId,data),src=getSrc(t.source);
-          return h(SwipeRow,{key:t.id,onDelete:()=>{if(confirm('Delete this expense? '+fmtC(t.amount)+' will be added back to '+src.short+'\u2019s uncategorized balance for '+monthLabel(t.originYm||month)+'.'))onDeleteTxn(month,t)}},
+          return h(SwipeRow,{key:t.id,onDelete:()=>{if(confirm('Delete this expense? '+fmtC(t.amount)+' will be added back to '+src.short+'’s uncategorized balance for '+monthLabel(t.originYm||month)+'.'))onDeleteTxn(month,t)}},
             h('div',{style:{display:'flex',alignItems:'center',gap:8,padding:'11px 14px',borderBottom:i<recent.length-1?`1px solid ${C.border}`:'none'}},
               h('div',{style:{width:32,height:32,borderRadius:10,background:sub.catColor+'20',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'1rem',flexShrink:0}},sub.icon),
               h('div',{style:{flex:1,minWidth:0}},
                 h('div',{style:{fontSize:13,fontWeight:700,color:C.text}},sub.name),
-                h('div',{style:{fontSize:11,color:C.text3}},src.short+(t.desc?' \u00B7 '+t.desc:'')+' \u00B7 '+t.date)
+                h('div',{style:{fontSize:11,color:C.text3}},src.short+(t.desc?' · '+t.desc:'')+' · '+t.date)
               ),
-              h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.red,fontSize:14,marginRight:2}},'\u2212'+fmt(t.amount)),
-              h('button',{onClick:()=>setEditing({ym:month,txn:t}),style:{border:'none',background:C.card2,color:C.text2,borderRadius:9,width:30,height:30,fontSize:13,cursor:'pointer',flexShrink:0}},'\u270F\uFE0F')
+              h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.red,fontSize:14,marginRight:2}},'−'+fmt(t.amount)),
+              h('button',{onClick:()=>setEditing({ym:month,txn:t}),style:{border:'none',background:C.card2,color:C.text2,borderRadius:9,width:30,height:30,fontSize:13,cursor:'pointer',flexShrink:0}},'✏️')
             )
           );
         })
       ),
-      h('div',{style:{fontSize:10.5,color:C.text3,fontWeight:600,textAlign:'center',marginTop:6}},'\u2190 Swipe a row to delete')
+      h('div',{style:{fontSize:10.5,color:C.text3,fontWeight:600,textAlign:'center',marginTop:6}},'← Swipe a row to delete')
     ),
     editing&&h(Sheet,{onClose:()=>setEditing(null)},
       h(EditTxnSheet,{data,ym:editing.ym,txn:editing.txn,onClose:()=>setEditing(null),
@@ -1418,7 +1194,7 @@ function EditTxnSheet({data,ym,txn,onSave,onClose}){
       if(!catId)flagField('cat',catRowRef);else flagField('sub',subGridRef);
       return;
     }
-    if(!isIncomeKind&&amt>availForSource+0.01){setErr('Amount exceeds '+getSrc(source).short+'\u2019s available balance ('+fmtC(availForSource)+')');flagField('amount',amountWrapRef);return}
+    if(!isIncomeKind&&amt>availForSource+0.01){setErr('Amount exceeds '+getSrc(source).short+'’s available balance ('+fmtC(availForSource)+')');flagField('amount',amountWrapRef);return}
     onSave({amount:amt,catId,subId,source,desc:desc.trim(),date});
     onClose();
   }
@@ -1430,7 +1206,7 @@ function EditTxnSheet({data,ym,txn,onSave,onClose}){
     h('div',{style:{padding:'14px 20px 0',fontSize:17,fontWeight:800,color:C.text}},'Edit Expense'),
     h('div',{ref:amountWrapRef,style:{padding:'12px 20px 0',transition:'box-shadow .2s',...ringStyle(errField==='amount')}},h(NumField,{value:amount,onChange:setAmount,placeholder:'Amount'})),
     h('div',{style:{padding:'6px 20px 12px',fontSize:11.5,color:isIncomeKind?C.indigo:C.text3,fontWeight:isIncomeKind?700:400}},
-      isIncomeKind?'\uD83D\uDCB0 Adds directly to this month\u2019s income \u2014 no pool limit':'Max from '+getSrc(source).short+': '+fmtC(availForSource)),
+      isIncomeKind?'💰 Adds directly to this month’s income — no pool limit':'Max from '+getSrc(source).short+': '+fmtC(availForSource)),
     h('div',{ref:catRowRef,style:{padding:'0 20px 12px',transition:'box-shadow .2s',...ringStyle(errField==='cat')}},
       h('div',{style:{display:'flex',gap:8,overflowX:'auto',paddingBottom:4}},
         CATEGORIES.map(c=>h('button',{key:c.id,onClick:()=>{setCatId(c.id);if(c.id!==catId)setSubId('')},
@@ -1461,7 +1237,7 @@ function EditTxnSheet({data,ym,txn,onSave,onClose}){
       )
     ),
     h('div',{style:{padding:'0 20px 12px'}},
-      h('input',{value:desc,onChange:e=>setDesc(e.target.value),placeholder:'\uD83D\uDCDD Description (optional)',
+      h('input',{value:desc,onChange:e=>setDesc(e.target.value),placeholder:'📝 Description (optional)',
         style:{width:'100%',padding:'10px 12px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:14,color:C.text,fontFamily:'inherit',outline:'none'}})
     ),
     err&&h('div',{style:{color:C.red,fontSize:12,fontWeight:600,padding:'0 20px 10px'}},err),
@@ -1508,14 +1284,14 @@ function HistoryPage({data,month,setMonth,onEditTxn,onDeleteTxn}){
       h('div',{style:{fontSize:20,fontWeight:800,color:C.text,marginBottom:10}},'Transaction History'),
       /* Compact month switcher, local to this page */
       h('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:12}},
-        h('button',{onClick:()=>setMonth(m=>prevM(m)),style:{background:C.card2,border:`1px solid ${C.border2}`,color:C.indigo,fontSize:16,cursor:'pointer',padding:'6px 14px',borderRadius:10,fontWeight:700}},'\u2039'),
+        h('button',{onClick:()=>setMonth(m=>prevM(m)),style:{background:C.card2,border:`1px solid ${C.border2}`,color:C.indigo,fontSize:16,cursor:'pointer',padding:'6px 14px',borderRadius:10,fontWeight:700}},'‹'),
         h('div',{style:{flex:1,textAlign:'center'}},
           h('div',{style:{fontSize:13.5,fontWeight:700,color:C.text}},monthLabel(month)),
           month!==curYm()&&h('button',{onClick:()=>setMonth(curYm()),style:{border:'none',background:'none',color:C.indigo,fontSize:10.5,fontWeight:700,cursor:'pointer',padding:0,textDecoration:'underline'}},'Jump to This Month')
         ),
-        h('button',{onClick:()=>setMonth(m=>nextM(m)),style:{background:C.card2,border:`1px solid ${C.border2}`,color:C.indigo,fontSize:16,cursor:'pointer',padding:'6px 14px',borderRadius:10,fontWeight:700}},'\u203A')
+        h('button',{onClick:()=>setMonth(m=>nextM(m)),style:{background:C.card2,border:`1px solid ${C.border2}`,color:C.indigo,fontSize:16,cursor:'pointer',padding:'6px 14px',borderRadius:10,fontWeight:700}},'›')
       ),
-      h('input',{value:search,onChange:e=>setSearch(e.target.value),placeholder:'\uD83D\uDD0D Search description or category',
+      h('input',{value:search,onChange:e=>setSearch(e.target.value),placeholder:'🔍 Search description or category',
         style:{width:'100%',padding:'10px 12px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:13,color:C.text,fontFamily:'inherit',outline:'none',marginBottom:10}}),
       h('div',{style:{display:'flex',gap:8,overflowX:'auto'}},
         h('select',{value:filterCat,onChange:e=>setFilterCat(e.target.value),style:selStyle},
@@ -1526,12 +1302,12 @@ function HistoryPage({data,month,setMonth,onEditTxn,onDeleteTxn}){
           h('option',{value:'all'},'All Sources'),
           SOURCES.map(s=>h('option',{key:s.id,value:s.id},s.short))
         ),
-        filtersActive&&h('button',{onClick:clearFilters,style:{flexShrink:0,padding:'8px 12px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card,color:C.text2,fontWeight:700,fontSize:12,cursor:'pointer',fontFamily:'inherit',whiteSpace:'nowrap'}},'\u2715 Clear')
+        filtersActive&&h('button',{onClick:clearFilters,style:{flexShrink:0,padding:'8px 12px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card,color:C.text2,fontWeight:700,fontSize:12,cursor:'pointer',fontFamily:'inherit',whiteSpace:'nowrap'}},'✕ Clear')
       )
     ),
-    h('div',{style:{padding:'0 16px 8px',fontSize:13,color:C.text2,fontWeight:600}},txns.length+' transactions \u00B7 Total '+fmtC(total)),
+    h('div',{style:{padding:'0 16px 8px',fontSize:13,color:C.text2,fontWeight:600}},txns.length+' transactions · Total '+fmtC(total)),
     txns.length===0&&h('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',padding:'60px 20px',color:C.text3}},
-      h('div',{style:{fontSize:'3rem',marginBottom:12}},'\uD83D\uDCCB'),
+      h('div',{style:{fontSize:'3rem',marginBottom:12}},'📋'),
       h('div',{style:{fontWeight:700,color:C.text2,fontSize:16}},filtersActive?'No transactions match these filters':'No transactions found'),
       filtersActive&&h('button',{onClick:clearFilters,style:{marginTop:10,border:'none',background:'none',color:C.indigo,fontWeight:700,fontSize:12.5,cursor:'pointer',textDecoration:'underline'}},'Clear filters')
     ),
@@ -1544,21 +1320,21 @@ function HistoryPage({data,month,setMonth,onEditTxn,onDeleteTxn}){
           ),
           g.items.map((t,i)=>{
             const sub=getSubFor(t.subId,data),src=getSrc(t.source);
-            return h(SwipeRow,{key:t.id,onDelete:()=>{if(confirm('Delete this expense? '+fmtC(t.amount)+' will be added back to '+getSrc(t.source).short+'\u2019s uncategorized balance for '+monthLabel(t.originYm||t.ym)+'.'))onDeleteTxn(t.ym,t)}},
+            return h(SwipeRow,{key:t.id,onDelete:()=>{if(confirm('Delete this expense? '+fmtC(t.amount)+' will be added back to '+getSrc(t.source).short+'’s uncategorized balance for '+monthLabel(t.originYm||t.ym)+'.'))onDeleteTxn(t.ym,t)}},
               h('div',{style:{display:'flex',alignItems:'center',gap:8,padding:'11px 14px',borderBottom:i<g.items.length-1?`1px solid ${C.border}`:'none'}},
                 h('div',{style:{width:36,height:36,borderRadius:11,background:sub.catColor+'20',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'1.05rem',flexShrink:0}},sub.icon),
                 h('div',{style:{flex:1,minWidth:0}},
                   h('div',{style:{fontSize:13,fontWeight:700,color:C.text}},sub.name),
-                  h('div',{style:{fontSize:11,color:C.text3}},src.short+(t.desc?' \u00B7 '+t.desc:''))
+                  h('div',{style:{fontSize:11,color:C.text3}},src.short+(t.desc?' · '+t.desc:''))
                 ),
-                h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.red,fontSize:13,marginRight:2}},'\u2212'+fmt(t.amount)),
-                h('button',{onClick:()=>setEditing({ym:t.ym,txn:t}),style:{border:'none',background:C.card2,color:C.text2,borderRadius:9,width:30,height:30,fontSize:13,cursor:'pointer',flexShrink:0}},'\u270F\uFE0F')
+                h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.red,fontSize:13,marginRight:2}},'−'+fmt(t.amount)),
+                h('button',{onClick:()=>setEditing({ym:t.ym,txn:t}),style:{border:'none',background:C.card2,color:C.text2,borderRadius:9,width:30,height:30,fontSize:13,cursor:'pointer',flexShrink:0}},'✏️')
               )
             );
           })
         ))
       ),
-      h('div',{style:{fontSize:10.5,color:C.text3,fontWeight:600,textAlign:'center',marginTop:6}},'\u2190 Swipe a row to delete')
+      h('div',{style:{fontSize:10.5,color:C.text3,fontWeight:600,textAlign:'center',marginTop:6}},'← Swipe a row to delete')
     ),
     editing&&h(Sheet,{onClose:()=>setEditing(null)},
       h(EditTxnSheet,{data,ym:editing.ym,txn:editing.txn,onClose:()=>setEditing(null),
@@ -1621,14 +1397,14 @@ function SettingsPage({data,month,onUpdate,onResetIncomeAndBudgets,onResetEveryt
   }
 
   function handleResetIncomeBudgets(){
-    if(!confirm('Reset '+monthLabel(month)+'\u2019s salary/income and ALL category budgets to \u20B90? This can\u2019t be undone.'))return;
+    if(!confirm('Reset '+monthLabel(month)+'’s salary/income and ALL category budgets to ₹0? This can’t be undone.'))return;
     onResetIncomeAndBudgets();
     setSalary('');setOther('');setExtras([]);
     const zeroed={};allSubsFor(data).forEach(s=>zeroed[s.id]=0);
     setBudgets(zeroed);
   }
   function handleResetEverything(){
-    if(!confirm('This wipes EVERYTHING \u2014 income, budgets, card limits, balances, uncategorized amounts, and all transaction history \u2014 back to a blank app. This cannot be undone. Continue?'))return;
+    if(!confirm('This wipes EVERYTHING — income, budgets, card limits, balances, uncategorized amounts, and all transaction history — back to a blank app. This cannot be undone. Continue?'))return;
     onResetEverything();
     setSalary('');setOther('');setExtras([]);
     setSbiLimit('');setYesLimit('');
@@ -1661,18 +1437,18 @@ function SettingsPage({data,month,onUpdate,onResetIncomeAndBudgets,onResetEveryt
     h('div',{style:{padding:'16px 16px 0'}},
       h('div',{style:{fontSize:20,fontWeight:800,color:C.text}},'Settings'),
       h('div',{style:{fontSize:12.5,color:C.text3,marginTop:2}},'Editing income & budgets for '+monthLabel(month)+'. Switch months from Home to edit a different month.'),
-      prevHasData&&h('button',{onClick:()=>{if(confirm('Copy income and every category budget from '+monthLabel(prevYm)+' into '+monthLabel(month)+'\u2019s form below? Nothing is saved until you tap Save Settings, so you can review or tweak first.'))copyFromPrevious()},
+      prevHasData&&h('button',{onClick:()=>{if(confirm('Copy income and every category budget from '+monthLabel(prevYm)+' into '+monthLabel(month)+'’s form below? Nothing is saved until you tap Save Settings, so you can review or tweak first.'))copyFromPrevious()},
         style:{width:'100%',marginTop:10,padding:'10px',borderRadius:10,border:`1.5px dashed ${C.border2}`,background:C.indigolt,color:C.indigo,fontWeight:700,fontSize:12.5,cursor:'pointer',fontFamily:'inherit',display:'flex',alignItems:'center',justifyContent:'center',gap:6}},
-        '\u21BB Copy Income & Budgets from '+monthLabel(prevYm))
+        '↻ Copy Income & Budgets from '+monthLabel(prevYm))
     ),
-    h(SectionTitle,null,'Income \u2014 '+monthLabel(month)),
+    h(SectionTitle,null,'Income — '+monthLabel(month)),
     h('div',{style:{padding:'0 16px'}},
       h('div',{style:{marginBottom:10}},h('div',{style:{fontSize:12,color:C.text2,fontWeight:600,marginBottom:4}},'Monthly Salary'),h(NumField,{value:salary,onChange:setSalary})),
       h('div',{style:{marginBottom:10}},h('div',{style:{fontSize:12,color:C.text2,fontWeight:600,marginBottom:4}},'Other Income'),h(NumField,{value:other,onChange:setOther})),
       extras.map(e=>h('div',{key:e.id,style:{display:'flex',gap:8,marginBottom:8,alignItems:'center'}},
         h('input',{value:e.name,onChange:ev=>updExtra(e.id,'name',ev.target.value),placeholder:'Description',style:{flex:1.3,padding:'9px 10px',borderRadius:9,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:13,color:C.text,fontFamily:'inherit',outline:'none'}}),
         h('input',{type:'number',value:e.amount,onChange:ev=>updExtra(e.id,'amount',ev.target.value),placeholder:'Amount',style:{flex:1,padding:'9px 10px',borderRadius:9,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:13,color:C.text,fontFamily:'monospace',outline:'none'}}),
-        h('button',{onClick:()=>delExtra(e.id),style:{border:'none',background:C.redlt,color:C.red,borderRadius:9,width:32,height:32,fontSize:16,cursor:'pointer',fontWeight:700}},'\u00D7')
+        h('button',{onClick:()=>delExtra(e.id),style:{border:'none',background:C.redlt,color:C.red,borderRadius:9,width:32,height:32,fontSize:16,cursor:'pointer',fontWeight:700}},'×')
       )),
       h('button',{onClick:addExtra,style:{width:'100%',padding:'10px',borderRadius:10,border:`1.5px dashed ${C.border2}`,background:'transparent',color:C.indigo,fontWeight:700,fontSize:13,cursor:'pointer',fontFamily:'inherit',marginBottom:6}},'+ Add Income Source')
     ),
@@ -1681,17 +1457,17 @@ function SettingsPage({data,month,onUpdate,onResetIncomeAndBudgets,onResetEveryt
       h('div',null,h('div',{style:{fontSize:12,color:C.text2,fontWeight:600,marginBottom:4}},'SBI Limit'),h(NumField,{value:sbiLimit,onChange:setSbiLimit})),
       h('div',null,h('div',{style:{fontSize:12,color:C.text2,fontWeight:600,marginBottom:4}},'YES Limit'),h(NumField,{value:yesLimit,onChange:setYesLimit}))
     ),
-    h(SectionTitle,null,'Category Budgets \u2014 '+monthLabel(month)),
+    h(SectionTitle,null,'Category Budgets — '+monthLabel(month)),
     h('div',{style:{padding:'0 16px 10px'}},
       h('button',{onClick:()=>setShowAddSub(v=>!v),style:{width:'100%',padding:'9px',borderRadius:10,border:`1.5px dashed ${C.border2}`,background:showAddSub?C.indigolt:'transparent',color:C.indigo,fontWeight:700,fontSize:12.5,cursor:'pointer',fontFamily:'inherit'}},
-        showAddSub?'\u2715 Cancel':'+ Add Subcategory'),
+        showAddSub?'✕ Cancel':'+ Add Subcategory'),
       showAddSub&&h('div',{style:{marginTop:8,padding:'12px',borderRadius:12,background:C.card,border:`1px solid ${C.border}`,boxShadow:C.shadowSm}},
         h('div',{style:{display:'flex',gap:8,marginBottom:8}},
           h('select',{value:newSubCat,onChange:e=>setNewSubCat(e.target.value),
             style:{flex:1,padding:'8px 10px',borderRadius:9,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:12.5,color:C.text,fontFamily:'inherit',outline:'none'}},
             CATEGORIES.map(c=>h('option',{key:c.id,value:c.id},c.icon+' '+c.name))
           ),
-          h('input',{value:newSubIcon,onChange:e=>setNewSubIcon(e.target.value),placeholder:'\uD83C\uDFF7\uFE0F',maxLength:2,
+          h('input',{value:newSubIcon,onChange:e=>setNewSubIcon(e.target.value),placeholder:'🏷️',maxLength:2,
             style:{width:46,padding:'8px 6px',borderRadius:9,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:14,textAlign:'center',fontFamily:'inherit',outline:'none'}})
         ),
         h('input',{value:newSubName,onChange:e=>setNewSubName(e.target.value),placeholder:'Subcategory name',
@@ -1699,7 +1475,7 @@ function SettingsPage({data,month,onUpdate,onResetIncomeAndBudgets,onResetEveryt
         newSubCat==='credit'&&h('div',{style:{marginBottom:8}},
           h('div',{style:{fontSize:11,color:C.text3,fontWeight:600,marginBottom:5}},'Treat this as:'),
           h('div',{style:{display:'flex',gap:8}},
-            [['income','Income \u2014 genuinely new money'],['transfer','Transfer \u2014 e.g. ATM cash withdrawal']].map(([val,label])=>
+            [['income','Income — genuinely new money'],['transfer','Transfer — e.g. ATM cash withdrawal']].map(([val,label])=>
               h('button',{key:val,onClick:()=>setNewSubKind(val),
                 style:{flex:1,padding:'8px 6px',borderRadius:9,border:`1.5px solid ${newSubKind===val?C.indigo:C.border2}`,background:newSubKind===val?C.indigolt:C.card2,color:newSubKind===val?C.indigo:C.text2,fontWeight:700,fontSize:10.5,cursor:'pointer',fontFamily:'inherit',lineHeight:1.3}},label)
             )
@@ -1732,19 +1508,19 @@ function SettingsPage({data,month,onUpdate,onResetIncomeAndBudgets,onResetEveryt
               customIds.includes(sub.id)&&h('span',{style:{fontSize:9,fontWeight:700,color:C.indigo,background:C.indigolt,padding:'1px 5px',borderRadius:6,marginLeft:6,verticalAlign:'middle'}},'CUSTOM')),
             h('input',{type:'number',value:budgets[sub.id]??0,onChange:e=>setBudgets(b=>({...b,[sub.id]:e.target.value})),
               style:{width:100,padding:'7px 9px',borderRadius:9,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:13,fontFamily:'monospace',fontWeight:700,color:C.text,textAlign:'right',outline:'none'}}),
-            customIds.includes(sub.id)&&h('button',{onClick:()=>removeSub(sub),style:{border:'none',background:C.redlt,color:C.red,borderRadius:8,width:26,height:26,fontSize:13,cursor:'pointer',flexShrink:0,fontWeight:700}},'\u00D7')
+            customIds.includes(sub.id)&&h('button',{onClick:()=>removeSub(sub),style:{border:'none',background:C.redlt,color:C.red,borderRadius:8,width:26,height:26,fontSize:13,cursor:'pointer',flexShrink:0,fontWeight:700}},'×')
           ))
         );
       })
     ),
     h('div',{style:{padding:'8px 16px 20px'}},
-      h('button',{onClick:saveAll,style:{width:'100%',padding:'15px',borderRadius:14,border:'none',background:saved?C.green:C.grad,color:'#fff',fontWeight:800,fontSize:16,cursor:'pointer',fontFamily:'inherit',transition:'background .2s, transform .12s cubic-bezier(.4,0,.2,1)'}},saved?'\u2713 Saved':'Save Settings')
+      h('button',{onClick:saveAll,style:{width:'100%',padding:'15px',borderRadius:14,border:'none',background:saved?C.green:C.grad,color:'#fff',fontWeight:800,fontSize:16,cursor:'pointer',fontFamily:'inherit',transition:'background .2s, transform .12s cubic-bezier(.4,0,.2,1)'}},saved?'✓ Saved':'Save Settings')
     ),
     h(SectionTitle,null,'Danger Zone'),
     h('div',{style:{padding:'0 16px 24px'}},
-      h('button',{onClick:handleResetIncomeBudgets,style:{width:'100%',padding:'13px',borderRadius:12,border:`1.5px solid ${C.orange}`,background:C.orangelt,color:C.orange,fontWeight:700,fontSize:14,cursor:'pointer',fontFamily:'inherit',marginBottom:10}},'Reset Salary & Budgets to \u20B90'),
-      h('div',{style:{fontSize:11.5,color:C.text3,marginBottom:16}},'Zeroes out '+monthLabel(month)+'\u2019s income and every category/subcategory budget. Card limits, balances, and transaction history are untouched.'),
-      h('button',{onClick:handleResetEverything,style:{width:'100%',padding:'13px',borderRadius:12,border:`1.5px solid ${C.red}`,background:C.redlt,color:C.red,fontWeight:700,fontSize:14,cursor:'pointer',fontFamily:'inherit',marginBottom:10}},'Factory Reset \u2014 Wipe Everything'),
+      h('button',{onClick:handleResetIncomeBudgets,style:{width:'100%',padding:'13px',borderRadius:12,border:`1.5px solid ${C.orange}`,background:C.orangelt,color:C.orange,fontWeight:700,fontSize:14,cursor:'pointer',fontFamily:'inherit',marginBottom:10}},'Reset Salary & Budgets to ₹0'),
+      h('div',{style:{fontSize:11.5,color:C.text3,marginBottom:16}},'Zeroes out '+monthLabel(month)+'’s income and every category/subcategory budget. Card limits, balances, and transaction history are untouched.'),
+      h('button',{onClick:handleResetEverything,style:{width:'100%',padding:'13px',borderRadius:12,border:`1.5px solid ${C.red}`,background:C.redlt,color:C.red,fontWeight:700,fontSize:14,cursor:'pointer',fontFamily:'inherit',marginBottom:10}},'Factory Reset — Wipe Everything'),
       h('div',{style:{fontSize:11.5,color:C.text3}},'Clears income, budgets, card limits, balances, uncategorized amounts, and all transaction history. Use only if you want to start completely over.')
     )
   );
@@ -1991,11 +1767,11 @@ function App(){
   const uncategorized=uncategorizedTotal(md);
 
   const NAV=[
-    {id:'dash',label:'Home',em:'\uD83C\uDFE0'},
-    {id:'balances',label:'Balances',em:'\uD83D\uDCB3'},
-    {id:'categorize',label:'Categorize',em:'\uD83C\uDFF7\uFE0F',badge:uncategorized>0.5},
-    {id:'history',label:'History',em:'\uD83D\uDCDC'},
-    {id:'settings',label:'Settings',em:'\u2699\uFE0F'},
+    {id:'dash',label:'Home',em:'🏠'},
+    {id:'balances',label:'Balances',em:'💳'},
+    {id:'categorize',label:'Categorize',em:'🏷️',badge:uncategorized>0.5},
+    {id:'history',label:'History',em:'📜'},
+    {id:'settings',label:'Settings',em:'⚙️'},
   ];
 
   return h('div',{style:{height:'100dvh',display:'flex',flexDirection:'column',background:C.bg,color:C.text,fontFamily:"system-ui,-apple-system,sans-serif",overflow:'hidden'}},
