@@ -655,13 +655,17 @@ function WeeklyInsights({data,md,month,onQuickCategorize}){
 }
 
 /* ══════════════════════════ DASHBOARD ══════════════════════════ */
-// Simplified Home: just the four things that matter day to day — what's been
-// spent per category, how much budget is left overall, what's really left
-// once this month's credit card dues are paid off, and the weekly pacing on
-// Variable Expenses. Everything else (day-of-month progress, auto-generated
-// "Insights", the elaborate daily/weekly Safe-to-Spend card, Payment Source
-// Split, and the Over/Under Budget Status list) has been removed on purpose
-// to keep this screen a quick glance rather than a report.
+// Home is built around one question: "how much can I safely spend this
+// week?" Fixed Expenses, Savings, Family (Support) and Debts are treated as
+// committed — money you're going to spend no matter what — and are reserved
+// off the top of your income using their budgets. Whatever's left over is
+// the Variable Expenses envelope for the month; there's no separate manual
+// Variable budget to set anymore. That envelope, minus what's already gone
+// out (categorized Variable spend AND anything still uncategorized — safest
+// to assume it could be variable spending until you sort it) is what's
+// actually left, paced across the days remaining in the month.
+const COMMITTED_CAT_IDS=['fixed','savings','support','debts'];
+
 function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
   const md=getMonth(data,month);
 
@@ -677,16 +681,29 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
   const totalReal=catSpentOnly+uncatTotal;
   const remaining=income-totalReal;
   const overspent=totalReal>income?totalReal-income:0;
-  const budgetTot=totalBudget(md,data);
-  const budgetLeft=budgetTot-catSpentOnly;
 
-  // Spent by Category — Fixed, Variable, Savings, Debts, Support. Credit is
-  // excluded, it's an income source, not something you'd set a spending
-  // budget against.
-  const catRows=categoriesFor(data).filter(c=>c.id!=='credit').map(c=>{
-    const sp=catSpent(md,c.id),bd=catBudgetSum(md,c.id,data);
-    return{id:c.id,name:c.name,icon:c.icon,color:c.color,v:sp,budget:bd,left:bd-sp};
-  }).filter(r=>r.v>0||r.budget>0).sort((a,b)=>b.v-a.v);
+  // Reserve Fixed + Savings + Family + Debts off the top, using their
+  // budgets — these are committed, non-negotiable spends.
+  const committedBudget=COMMITTED_CAT_IDS.reduce((s,id)=>s+catBudgetSum(md,id,data),0);
+  const hasCommitted=committedBudget>0;
+  const committedRows=COMMITTED_CAT_IDS.map(id=>{
+    const c=categoriesFor(data).find(cat=>cat.id===id);
+    return{id,name:c.name,icon:c.icon,color:c.color,budget:catBudgetSum(md,id,data)};
+  }).filter(r=>r.budget>0);
+
+  // Whatever's left of income after those commitments is the Variable
+  // Expenses envelope for the month.
+  const variableEnvelope=income-committedBudget;
+  // What's already gone out of that envelope: categorized Variable spend,
+  // plus everything still uncategorized.
+  const variableSpent=catSpent(md,'variable');
+  const variableUsed=variableSpent+uncatTotal;
+  const variableLeft=variableEnvelope-variableUsed;
+
+  // Pace what's left of Variable across the days actually still ahead.
+  const daysLeft=daysLeftIn(month);
+  const safeDay=daysLeft>0?Math.max(0,variableLeft)/daysLeft:0;
+  const safeWeek=Math.min(Math.max(0,variableLeft),safeDay*7);
 
   // Remaining After Credit Bills — your last saved Debit balance minus
   // whatever's currently outstanding on SBI + YES (from the Balances page):
@@ -710,61 +727,51 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
       h('span',{style:{fontSize:'1.6rem'}},'⚠️'),
       h('div',{style:{flex:1}},
         h('div',{style:{fontWeight:800,color:C.orange,fontSize:14}},'Uncategorized Spending'),
-        h('div',{style:{fontSize:12,color:C.text2}},'Tap to categorize '+fmtC(uncatTotal))
+        h('div',{style:{fontSize:12,color:C.text2}},'Tap to categorize '+fmtC(uncatTotal)+' — already counted against Safe to Spend')
       ),
       h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.orange,fontSize:16}},fmtC(uncatTotal))
     ),
-    /* Spent by Category */
-    h(SectionTitle,null,'Spent by Category'),
-    catRows.length===0&&h('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',padding:'32px 20px',color:C.text3}},
-      h('div',{style:{fontSize:'2.2rem',marginBottom:8}},'🧾'),
-      h('div',{style:{fontWeight:700,color:C.text2,fontSize:14}},'No categorized spending yet'),
-      h('div',{style:{fontSize:11.5,marginTop:3}},'Add an expense to see it broken down here')
+    /* Hero — Safe to Spend This Week (Variable Expenses) */
+    h('div',{style:{margin:'14px 16px 0'}},
+      h('div',{style:{padding:'20px 20px 18px',borderRadius:20,background:C.grad,boxShadow:C.shadow2,color:'#fff'}},
+        h('div',{style:{fontSize:11,fontWeight:700,letterSpacing:'.08em',textTransform:'uppercase',opacity:.85,marginBottom:8}},'Safe to Spend This Week — Variable'),
+        variableEnvelope<=0
+          ?h('div',{style:{fontSize:13.5,fontWeight:600,lineHeight:1.5}},'Fixed + Savings + Family + Debts (₹'+Math.round(committedBudget).toLocaleString('en-IN')+') use up your whole income this month — there’s nothing left over for Variable Expenses.')
+          :daysLeft===0
+          ?h('div',{style:{fontSize:13.5,fontWeight:600,lineHeight:1.5}},monthLabel(month)+' is finished — '+(variableLeft>=0?fmtC(variableLeft)+' of Variable went unspent.':fmtC(-variableLeft)+' over the Variable envelope.'))
+          :h(React.Fragment,null,
+              h(AnimatedNumber,{key:month,value:Math.max(0,safeWeek),style:{display:'block',fontSize:40,fontWeight:900,fontFamily:'monospace',letterSpacing:'-.02em'}}),
+              h('div',{style:{fontSize:12,fontWeight:600,opacity:.85,marginTop:2}},'per week'),
+              h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:12,paddingTop:10,borderTop:'1px solid rgba(255,255,255,.25)'}},
+                h('span',{style:{fontSize:12,fontWeight:600,opacity:.9}},daysLeft+(daysLeft===1?' day':' days')+' left this month'),
+                h('span',{style:{fontSize:13,fontWeight:800,fontFamily:'monospace'}},leftLabel(variableLeft)+' in total')
+              )
+            )
+      ),
+      !hasCommitted&&h('div',{style:{marginTop:8,fontSize:11.5,color:C.text3,fontWeight:600,textAlign:'center'}},'Set Fixed, Savings, Family and Debts budgets in Settings for an accurate split — right now your whole income counts as Variable.')
     ),
-    catRows.length>0&&h('div',{style:{padding:'0 16px'}},
-      catRows.map(s=>
-        h('div',{key:s.id,style:{marginBottom:14,background:C.card,borderRadius:14,padding:'12px 14px',boxShadow:C.shadowSm,border:`1px solid ${C.border}`}},
-          h('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:6}},
-            h('div',{style:{width:24,height:24,borderRadius:8,background:s.color+'18',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'0.8rem',flexShrink:0}},s.icon),
-            h('span',{style:{fontSize:13,color:C.text,fontWeight:700,flex:1}},s.name),
-            h('span',{style:{fontSize:13,color:C.text,fontWeight:800,fontFamily:'monospace'}},fmtC(s.v))
-          ),
-          h(Bar,{pct:s.budget?s.v/s.budget*100:(s.v>0?100:0),color:s.budget?statusFor(s.v,s.budget).color:s.color}),
-          h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:5}},
-            h('span',{style:{fontSize:11.5,color:C.text3,fontWeight:600,fontFamily:'monospace'}},
-              s.budget>0?'of '+fmtC(s.budget)+' budget':'No budget set'),
-            s.budget>0&&h('span',{style:{fontSize:12,fontWeight:800,fontFamily:'monospace',color:leftColor(s.left)}},leftLabel(s.left))
-          )
-        )
-      )
+    /* Committed This Month — reserved, informational only */
+    committedRows.length>0&&h(SectionTitle,null,'Committed This Month — Reserved'),
+    committedRows.length>0&&h('div',{style:{padding:'0 16px',display:'flex',flexDirection:'column',gap:8}},
+      committedRows.map(r=>h('div',{key:r.id,style:{display:'flex',alignItems:'center',gap:10,background:C.card,borderRadius:12,padding:'10px 12px',border:`1px solid ${C.border}`,boxShadow:C.shadowSm}},
+        h('div',{style:{width:26,height:26,borderRadius:8,background:r.color+'18',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'0.85rem',flexShrink:0}},r.icon),
+        h('span',{style:{fontSize:12.5,fontWeight:700,color:C.text,flex:1}},r.name),
+        h('span',{style:{fontSize:12.5,fontWeight:800,fontFamily:'monospace',color:C.text2}},fmtC(r.budget))
+      )),
+      h('div',{style:{fontSize:11,color:C.text3,fontWeight:600,textAlign:'right',paddingRight:2}},'Total reserved: '+fmtC(committedBudget))
     ),
-    /* Left to Spend */
-    h(SectionTitle,null,'Left to Spend'),
-    h('div',{style:{margin:'0 16px',padding:'16px',background:C.card,borderRadius:16,boxShadow:C.shadow,border:`1px solid ${C.border}`}},
-      budgetTot>0?h(React.Fragment,null,
-        h('div',{style:{display:'flex',justifyContent:'space-between',marginBottom:6}},
-          h('span',{style:{fontSize:12.5,fontWeight:600,color:C.text}},'Total Budget Used'),
-          h('span',{style:{fontSize:13,fontWeight:700,color:C.text2,fontFamily:'monospace'}},fmtC(catSpentOnly)+' / '+fmtC(budgetTot))
-        ),
-        h(Bar,{pct:catSpentOnly/budgetTot*100,color:statusFor(catSpentOnly,budgetTot).color}),
-        h('div',{style:{display:'flex',alignItems:'baseline',gap:6,marginTop:10}},
-          h(AnimatedNumber,{key:month,value:Math.abs(budgetLeft),style:{fontFamily:'monospace',fontWeight:900,fontSize:26,color:leftColor(budgetLeft)}}),
-          h('span',{style:{fontSize:12,fontWeight:700,color:leftColor(budgetLeft)}},budgetLeft>=0?'left to spend':'over budget')
-        )
-      ):h('div',{style:{fontSize:12.5,color:C.text2}},'Set category budgets in Settings to see how much you have left to spend.')
-    ),
-    /* Remaining After Credit Bills */
+    /* Remaining After Credit Bills — secondary, below the fold */
     h(SectionTitle,null,'Remaining After Credit Bills'),
-    h('div',{style:{margin:'0 16px',padding:'16px',background:C.card,borderRadius:16,boxShadow:C.shadow,border:`1px solid ${C.border}`,borderLeft:`4px solid ${leftColor(remainingAfterCredit)}`}},
-      h('div',{style:{display:'flex',alignItems:'baseline',gap:6,marginBottom:6}},
-        h(AnimatedNumber,{key:month,value:Math.abs(remainingAfterCredit),style:{fontFamily:'monospace',fontWeight:900,fontSize:26,color:leftColor(remainingAfterCredit)}}),
-        h('span',{style:{fontSize:12,fontWeight:700,color:leftColor(remainingAfterCredit)}},remainingAfterCredit>=0?'left':'short')
+    h('div',{style:{margin:'0 16px',padding:'14px 16px',background:C.card,borderRadius:14,boxShadow:C.shadowSm,border:`1px solid ${C.border}`,borderLeft:`3px solid ${leftColor(remainingAfterCredit)}`}},
+      h('div',{style:{display:'flex',alignItems:'baseline',gap:6,marginBottom:4}},
+        h(AnimatedNumber,{key:month,value:Math.abs(remainingAfterCredit),style:{fontFamily:'monospace',fontWeight:800,fontSize:19,color:leftColor(remainingAfterCredit)}}),
+        h('span',{style:{fontSize:11,fontWeight:700,color:leftColor(remainingAfterCredit)}},remainingAfterCredit>=0?'left':'short')
       ),
       bal
-        ?h('div',{style:{fontSize:11.5,color:C.text3,fontWeight:600}},'Debit '+fmtC(bal.debit)+' − SBI '+fmtC(bal.sbi)+' − YES '+fmtC(bal.yes)+' outstanding')
-        :h('div',{style:{fontSize:11.5,color:C.orange,fontWeight:600}},'No balance saved yet — update Balances for an accurate figure. Shown using this month’s computed remaining instead.')
+        ?h('div',{style:{fontSize:11,color:C.text3,fontWeight:600}},'Debit '+fmtC(bal.debit)+' − SBI '+fmtC(bal.sbi)+' − YES '+fmtC(bal.yes)+' outstanding')
+        :h('div',{style:{fontSize:11,color:C.orange,fontWeight:600}},'No balance saved yet — update Balances for an accurate figure.')
     ),
-    /* Weekly Insight — Variable Expenses only */
+    /* Weekly Insight — Variable Expenses detail, by subcategory */
     h(WeeklyInsights,{data,md,month,onQuickCategorize}),
     /* Floating quick-add — the single most common action, one tap away from
        anywhere on Home instead of requiring a trip through the bottom nav. */
@@ -831,7 +838,11 @@ function BalancesPage({data,month,onSave,onModeChange,onDeleteLog,onAdjustBucket
     setAdjDebit(String(m.uncategorized.debit));
     setAdjSbi(String(m.uncategorized.sbi));
     setAdjYes(String(m.uncategorized.yes));
-  },[month]);
+  // Also reload whenever `data` itself changes (an Undo, a delete from
+  // History, a manual bucket adjustment, or a balances reset) — not just on
+  // month switch — so the fields immediately reflect the restored state
+  // instead of still showing whatever was typed before the correction.
+  },[month,data]);
 
   function switchMode(newMode){
     if(newMode===mode)return;
@@ -872,6 +883,18 @@ function BalancesPage({data,month,onSave,onModeChange,onDeleteLog,onAdjustBucket
   const yesPct=yesLimit?nYPreview/yesLimit*100:0;
   const calc=curMd.lastCalc;
 
+  // Typo'd your last update? This reverses its effect — subtracts the spend
+  // it added back out of the uncategorized pool and restores whatever
+  // balance was saved before it — so you can immediately re-enter the right
+  // numbers. Same action as the ↩ button on the CURRENT row in the history
+  // list below, just surfaced right where you're looking.
+  const latestEntry=curMd.balanceLog.length?curMd.balanceLog[curMd.balanceLog.length-1]:null;
+  function undoLatest(){
+    if(!latestEntry)return;
+    const msg='Undo your last balance update? This subtracts '+fmtC(latestEntry.totalNew)+' back out of '+monthLabel(month)+'’s uncategorized total and restores the balance you had before it. You can then re-enter the correct numbers.';
+    if(confirm(msg))onDeleteLog(latestEntry.id);
+  }
+
   const modeBtn=(val,label)=>h('button',{onClick:()=>switchMode(val),
     style:{flex:1,padding:'8px',borderRadius:9,border:`1.5px solid ${mode===val?C.indigo:C.border}`,background:mode===val?C.indigolt:C.card2,color:mode===val?C.indigo:C.text2,fontWeight:700,fontSize:12,cursor:'pointer',fontFamily:'inherit'}},label);
 
@@ -883,8 +906,13 @@ function BalancesPage({data,month,onSave,onModeChange,onDeleteLog,onAdjustBucket
     !bal&&h('div',{style:{margin:'12px 16px 0',padding:'12px 14px',borderRadius:12,background:C.orangelt,border:`1px solid ${C.orange}`,fontSize:12.5,color:C.orange,fontWeight:600}},
       '⚠️ No previous balance saved yet. The fields below are pre-filled with the starting assumption — Debit at your total income ('+fmtC(incomeTotal)+'), both cards at '+fmtC(0)+' outstanding — edit them to match your real balances, then Save.'
     ),
-    bal&&h('div',{style:{margin:'12px 16px 0',padding:'10px 14px',borderRadius:12,background:C.card2,fontSize:12,color:C.text2}},
-      'Last saved: Debit '+fmtC(bal.debit)+' · SBI Outstanding '+fmtC(bal.sbi)+' · YES Outstanding '+fmtC(bal.yes)
+    bal&&h('div',{style:{margin:'12px 16px 0',padding:'10px 14px',borderRadius:12,background:C.card2,display:'flex',alignItems:'center',gap:10}},
+      h('div',{style:{flex:1,fontSize:12,color:C.text2}},
+        'Last saved: Debit '+fmtC(bal.debit)+' · SBI Outstanding '+fmtC(bal.sbi)+' · YES Outstanding '+fmtC(bal.yes)
+      ),
+      latestEntry&&h('button',{onClick:undoLatest,title:'Undo your last balance update',
+        style:{flexShrink:0,display:'flex',alignItems:'center',gap:5,padding:'7px 12px',borderRadius:9,border:`1.5px solid ${C.border2}`,background:C.card,color:C.indigo,fontWeight:700,fontSize:12,cursor:'pointer',fontFamily:'inherit',whiteSpace:'nowrap'}},
+        '↩ Undo')
     ),
     h('div',{style:{margin:'8px 16px 0',fontSize:11.5,color:C.text3}},'💡 Leave any field blank to keep it unchanged — blank does NOT mean zero.'),
     h('div',{style:{padding:'16px'}},
@@ -965,11 +993,12 @@ function BalancesPage({data,month,onSave,onModeChange,onDeleteLog,onAdjustBucket
               ),
               h('button',{onClick:()=>{
                   const msg=isLatest
-                    ?'Delete this update? This will UNDO it — it subtracts '+fmtC(e.totalNew)+' back out of '+monthLabel(month)+'’s uncategorized total and restores '+monthLabel(month)+'’s previous balances.'
+                    ?'Undo this update? It subtracts '+fmtC(e.totalNew)+' back out of '+monthLabel(month)+'’s uncategorized total and restores '+monthLabel(month)+'’s previous balances — handy if you typed a wrong number.'
                     :'Delete this log entry? It’s an older record, so removing it only tidies up your history — it won’t change any current totals.';
                   if(confirm(msg))onDeleteLog(e.id);
                 },
-                style:{border:'none',background:C.redlt,color:C.red,borderRadius:9,width:32,height:32,fontSize:15,cursor:'pointer',fontWeight:700,flexShrink:0}},'🗑️')
+                title:isLatest?'Undo — restores the balance you had before this update':'Delete this log entry',
+                style:{border:'none',background:isLatest?C.indigolt:C.redlt,color:isLatest?C.indigo:C.red,borderRadius:9,width:32,height:32,fontSize:15,cursor:'pointer',fontWeight:700,flexShrink:0}},isLatest?'↩':'🗑️')
             )
           );
         })
