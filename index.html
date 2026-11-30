@@ -654,16 +654,83 @@ function WeeklyInsights({data,md,month,onQuickCategorize}){
   );
 }
 
+/* ══════════════════ VARIABLE ROLLING LEDGER ══════════════════ */
+// The Variable Expenses envelope for the month is split into a FLAT daily
+// rate (envelope ÷ days in month) instead of being re-spread across however
+// many days happen to be left. Walking day 1 → today, each day's own over-
+// or underspend against that flat rate rolls straight into the NEXT day's
+// allowance: overspend today and tomorrow starts smaller; stay under and
+// tomorrow starts bigger. Uncategorized spending is folded into the most
+// recently elapsed day (conservatively — we don't know which day it really
+// happened on) so it's reflected immediately instead of waiting to be sorted.
+function variableLedger(md,month,variableEnvelope,uncatTotal){
+  const totalDays=daysInMonth(month);
+  const dailyRate=totalDays?variableEnvelope/totalDays:0;
+  const todayNum=Number(today().slice(8,10));
+  // How many days of this month have actually happened: every day for a
+  // finished month, none for one that hasn't started, today's date for the
+  // month you're actually living in.
+  const effectiveDay=month<curYm()?totalDays:(month>curYm()?0:todayNum);
+
+  const spendByDay={};
+  md.transactions.forEach(t=>{
+    if(t.catId!=='variable')return;
+    const d=+t.date.slice(8,10);
+    spendByDay[d]=(spendByDay[d]||0)+t.amount;
+  });
+
+  let balance=0;
+  const days=[];
+  for(let d=1;d<=effectiveDay;d++){
+    const spent=(spendByDay[d]||0)+(d===effectiveDay?uncatTotal:0);
+    balance=dailyRate+balance-spent;
+    days.push({day:d,spent,plan:dailyRate,balance});
+  }
+  const last=days.length?days[days.length-1]:null;
+
+  return{
+    totalDays,dailyRate,effectiveDay,todayNum,days,
+    carryIn:days.length>1?days[days.length-2].balance:0,
+    safeToday:last?last.balance:dailyRate,
+    spentToday:last?last.spent:0,
+    hasStarted:effectiveDay>0,
+    monthOver:effectiveDay>=totalDays&&effectiveDay>0,
+  };
+}
+
+// A tiny inline trend line for the rolling balance across the days that have
+// actually happened this month — plain SVG, no charting library needed.
+// Green while the running balance stays at or above zero (on pace or
+// banking a surplus), red the moment it dips below (a deficit being carried
+// into the days ahead).
+function TrendSparkline({values,height}){
+  height=height||46;
+  const w=280;
+  const n=values.length;
+  if(n<2)return null;
+  const min=Math.min(0,...values), max=Math.max(0,...values);
+  const range=(max-min)||1;
+  const x=i=>i/(n-1)*w;
+  const y=v=>height-((v-min)/range*height);
+  const pts=values.map((v,i)=>x(i)+','+y(v)).join(' ');
+  const last=values[values.length-1];
+  const color=last>=0?C.green:C.red;
+  const zeroY=y(0);
+  return h('svg',{viewBox:`0 0 ${w} ${height}`,width:'100%',height,style:{display:'block',overflow:'visible'}},
+    h('line',{x1:0,y1:zeroY,x2:w,y2:zeroY,stroke:C.border2,strokeWidth:1,strokeDasharray:'3,3'}),
+    h('polyline',{points:pts,fill:'none',stroke:color,strokeWidth:2.5,strokeLinejoin:'round',strokeLinecap:'round'}),
+    h('circle',{cx:x(n-1),cy:y(last),r:4,fill:color})
+  );
+}
+
 /* ══════════════════════════ DASHBOARD ══════════════════════════ */
-// Home is built around one question: "how much can I safely spend this
-// week?" Fixed Expenses, Savings, Family (Support) and Debts are treated as
-// committed — money you're going to spend no matter what — and are reserved
-// off the top of your income using their budgets. Whatever's left over is
-// the Variable Expenses envelope for the month; there's no separate manual
-// Variable budget to set anymore. That envelope, minus what's already gone
-// out (categorized Variable spend AND anything still uncategorized — safest
-// to assume it could be variable spending until you sort it) is what's
-// actually left, paced across the days remaining in the month.
+// Home is built around one question: "how much can I safely spend today —
+// and this week, and next week?" Fixed Expenses, Savings, Family (Support)
+// and Debts are treated as committed — money you're going to spend no
+// matter what — and are reserved off the top of your income using their
+// budgets. Whatever's left over is the Variable Expenses envelope for the
+// month, split into a flat daily rate via variableLedger() above, with each
+// day's over/underspend rolling into the next day's allowance.
 const COMMITTED_CAT_IDS=['fixed','savings','support','debts'];
 
 function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
@@ -692,18 +759,36 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
   }).filter(r=>r.budget>0);
 
   // Whatever's left of income after those commitments is the Variable
-  // Expenses envelope for the month.
+  // Expenses envelope for the month — split into a flat daily rate with
+  // rolling carryover (see variableLedger above).
   const variableEnvelope=income-committedBudget;
-  // What's already gone out of that envelope: categorized Variable spend,
-  // plus everything still uncategorized.
-  const variableSpent=catSpent(md,'variable');
-  const variableUsed=variableSpent+uncatTotal;
-  const variableLeft=variableEnvelope-variableUsed;
+  const ledger=variableLedger(md,month,variableEnvelope,uncatTotal);
+  // Flags only an actual overspend on the most recently elapsed day itself
+  // (not just a shrinking cumulative balance), so the warning below fires
+  // exactly when a day goes over, as asked.
+  const todayOver=(ledger.hasStarted&&!ledger.monthOver)?Math.max(0,ledger.spentToday-ledger.dailyRate):0;
 
-  // Pace what's left of Variable across the days actually still ahead.
-  const daysLeft=daysLeftIn(month);
-  const safeDay=daysLeft>0?Math.max(0,variableLeft)/daysLeft:0;
-  const safeWeek=Math.min(Math.max(0,variableLeft),safeDay*7);
+  // This week's day-by-day trend strip: the Sunday-ending week containing
+  // the most recently elapsed day (or day 1, for a month that hasn't
+  // started yet; or the month's final week, when browsing a finished one).
+  const weekRanges=weekRangesForMonth(month);
+  const refDay=ledger.hasStarted?ledger.effectiveDay:1;
+  const curWeekRange=weekRanges.find(r=>refDay>=r.start&&refDay<=r.end)||weekRanges[0];
+  const weekDays=[];
+  for(let d=curWeekRange.start;d<=curWeekRange.end;d++){
+    const entry=ledger.days.find(x=>x.day===d);
+    weekDays.push({day:d,spent:entry?entry.spent:null,isToday:month===curYm()&&d===ledger.todayNum,isFuture:!entry});
+  }
+  const[weekYear,weekMonthNum]=month.split('-').map(Number);
+  const weekdayLabel=d=>new Date(weekYear,weekMonthNum-1,d).toLocaleDateString('en-IN',{weekday:'short'}).slice(0,2);
+  const weekSpentSoFar=weekDays.filter(w=>!w.isFuture).reduce((s,w)=>s+w.spent,0);
+  const weekPlanSoFar=weekDays.filter(w=>!w.isFuture).length*ledger.dailyRate;
+
+  // Next week's preview, if this month has one left.
+  const curWeekIdx=weekRanges.findIndex(r=>r===curWeekRange);
+  const nextWeekRange=weekRanges[curWeekIdx+1];
+  const nextWeekLen=nextWeekRange?(nextWeekRange.end-nextWeekRange.start+1):0;
+  const nextWeekBudget=nextWeekRange?ledger.dailyRate*nextWeekLen+ledger.safeToday:0;
 
   // Remaining After Credit Bills — your last saved Debit balance minus
   // whatever's currently outstanding on SBI + YES (from the Balances page):
@@ -731,24 +816,89 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
       ),
       h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.orange,fontSize:16}},fmtC(uncatTotal))
     ),
-    /* Hero — Safe to Spend This Week (Variable Expenses) */
+    todayOver>0.5 && h('div',{style:{margin:'12px 16px 0',padding:'14px 16px',borderRadius:16,background:C.redlt,border:`1.5px solid ${C.red}`,display:'flex',alignItems:'center',gap:12}},
+      h('span',{style:{fontSize:'1.6rem'}},'📉'),
+      h('div',{style:{flex:1}},
+        h('div',{style:{fontWeight:800,color:C.red,fontSize:14}},'Over Today’s Budget'),
+        h('div',{style:{fontSize:12,color:C.text2}},'Carried over into tomorrow’s allowance')
+      ),
+      h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.red,fontSize:16}},'+'+fmtC(todayOver))
+    ),
+    /* Hero — Safe to Spend Today (Variable Expenses) */
     h('div',{style:{margin:'14px 16px 0'}},
-      h('div',{style:{padding:'20px 20px 18px',borderRadius:20,background:C.grad,boxShadow:C.shadow2,color:'#fff'}},
-        h('div',{style:{fontSize:11,fontWeight:700,letterSpacing:'.08em',textTransform:'uppercase',opacity:.85,marginBottom:8}},'Safe to Spend This Week — Variable'),
+      h('div',{style:{padding:'20px 20px 18px',borderRadius:20,
+        background:(ledger.hasStarted&&!ledger.monthOver&&ledger.safeToday<0)?'linear-gradient(135deg, #DC2626 0%, #991B1B 100%)':C.grad,
+        boxShadow:C.shadow2,color:'#fff'}},
+        h('div',{style:{fontSize:11,fontWeight:700,letterSpacing:'.08em',textTransform:'uppercase',opacity:.85,marginBottom:8}},
+          !ledger.hasStarted?'Variable Expenses — Daily Plan':ledger.monthOver?'Variable Expenses — Month Summary':'Safe to Spend Today'),
         variableEnvelope<=0
           ?h('div',{style:{fontSize:13.5,fontWeight:600,lineHeight:1.5}},'Fixed + Savings + Family + Debts (₹'+Math.round(committedBudget).toLocaleString('en-IN')+') use up your whole income this month — there’s nothing left over for Variable Expenses.')
-          :daysLeft===0
-          ?h('div',{style:{fontSize:13.5,fontWeight:600,lineHeight:1.5}},monthLabel(month)+' is finished — '+(variableLeft>=0?fmtC(variableLeft)+' of Variable went unspent.':fmtC(-variableLeft)+' over the Variable envelope.'))
+          :!ledger.hasStarted
+          ?h(React.Fragment,null,
+              h(AnimatedNumber,{key:month,value:ledger.dailyRate,style:{display:'block',fontSize:34,fontWeight:900,fontFamily:'monospace',letterSpacing:'-.02em'}}),
+              h('div',{style:{fontSize:12,fontWeight:600,opacity:.85,marginTop:2}},'per day, once '+monthLabel(month)+' begins')
+            )
+          :ledger.monthOver
+          ?h(React.Fragment,null,
+              h(AnimatedNumber,{key:month,value:Math.abs(ledger.safeToday),style:{display:'block',fontSize:34,fontWeight:900,fontFamily:'monospace',letterSpacing:'-.02em'}}),
+              h('div',{style:{fontSize:12,fontWeight:600,opacity:.85,marginTop:2}},ledger.safeToday>=0?'banked unspent this month':'over the Variable envelope this month')
+            )
           :h(React.Fragment,null,
-              h(AnimatedNumber,{key:month,value:Math.max(0,safeWeek),style:{display:'block',fontSize:40,fontWeight:900,fontFamily:'monospace',letterSpacing:'-.02em'}}),
-              h('div',{style:{fontSize:12,fontWeight:600,opacity:.85,marginTop:2}},'per week'),
+              h(AnimatedNumber,{key:month,value:Math.abs(ledger.safeToday),style:{display:'block',fontSize:40,fontWeight:900,fontFamily:'monospace',letterSpacing:'-.02em'}}),
+              h('div',{style:{fontSize:12,fontWeight:600,opacity:.85,marginTop:2}},ledger.safeToday>=0?'left to spend today':'over — nothing left today'),
               h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:12,paddingTop:10,borderTop:'1px solid rgba(255,255,255,.25)'}},
-                h('span',{style:{fontSize:12,fontWeight:600,opacity:.9}},daysLeft+(daysLeft===1?' day':' days')+' left this month'),
-                h('span',{style:{fontSize:13,fontWeight:800,fontFamily:'monospace'}},leftLabel(variableLeft)+' in total')
-              )
+                h('span',{style:{fontSize:12,fontWeight:600,opacity:.9}},'Daily plan '+fmtC(ledger.dailyRate)),
+                h('span',{style:{fontSize:12,fontWeight:600,opacity:.9}},'Spent today '+fmtC(ledger.spentToday))
+              ),
+              Math.abs(ledger.carryIn)>0.5&&h('div',{style:{fontSize:11.5,fontWeight:600,opacity:.85,marginTop:6}},
+                ledger.carryIn>=0?'Includes +'+fmtC(ledger.carryIn)+' banked from earlier days':'Includes −'+fmtC(-ledger.carryIn)+' carried over from earlier days')
             )
       ),
       !hasCommitted&&h('div',{style:{marginTop:8,fontSize:11.5,color:C.text3,fontWeight:600,textAlign:'center'}},'Set Fixed, Savings, Family and Debts budgets in Settings for an accurate split — right now your whole income counts as Variable.')
+    ),
+    /* This Week — daily trend strip */
+    variableEnvelope>0&&h(SectionTitle,null,'This Week — Daily Trend'),
+    variableEnvelope>0&&h('div',{style:{padding:'0 16px'}},
+      h('div',{style:{display:'grid',gridTemplateColumns:`repeat(${weekDays.length},1fr)`,gap:6,marginBottom:8}},
+        weekDays.map(wd=>{
+          const over=!wd.isFuture&&wd.spent>ledger.dailyRate+0.5;
+          const bg=wd.isFuture?C.card2:(over?C.redlt:C.greenlt);
+          const fg=wd.isFuture?C.text3:(over?C.red:C.green);
+          return h('div',{key:wd.day,title:wd.isFuture?'Upcoming':fmtC(wd.spent)+' of '+fmtC(ledger.dailyRate),
+            style:{textAlign:'center',padding:'8px 2px',borderRadius:10,background:bg,border:wd.isToday?`2px solid ${C.indigo}`:`1px solid ${fg}22`}},
+            h('div',{style:{fontSize:9,fontWeight:800,color:fg,opacity:.75}},weekdayLabel(wd.day)),
+            h('div',{style:{fontSize:10.5,fontWeight:700,color:C.text3,marginTop:1}},wd.day),
+            h('div',{style:{fontSize:10.5,fontWeight:800,fontFamily:'monospace',color:fg,marginTop:3}},
+              wd.isFuture?'–':fmtC(wd.spent).replace('₹',''))
+          );
+        })
+      ),
+      h('div',{style:{display:'flex',justifyContent:'space-between',fontSize:11.5,color:C.text3,fontWeight:600,padding:'0 2px'}},
+        h('span',null,'This week: '+fmtC(weekSpentSoFar)+' of '+fmtC(weekPlanSoFar)+' planned so far'),
+        weekPlanSoFar>0&&h('span',{style:{color:weekSpentSoFar>weekPlanSoFar?C.red:C.green,fontWeight:800}},
+          weekSpentSoFar>weekPlanSoFar?fmtC(weekSpentSoFar-weekPlanSoFar)+' over':fmtC(weekPlanSoFar-weekSpentSoFar)+' under')
+      )
+    ),
+    /* Trend across the month so far */
+    variableEnvelope>0&&ledger.days.length>=2&&h(SectionTitle,null,'This Month’s Pace'),
+    variableEnvelope>0&&ledger.days.length>=2&&h('div',{style:{margin:'0 16px',padding:'14px 16px',background:C.card,borderRadius:14,boxShadow:C.shadowSm,border:`1px solid ${C.border}`}},
+      h(TrendSparkline,{values:ledger.days.map(d=>d.balance)}),
+      h('div',{style:{display:'flex',justifyContent:'space-between',marginTop:8,fontSize:11,color:C.text3,fontWeight:600}},
+        h('span',null,'Day 1'),
+        h('span',{style:{color:ledger.safeToday>=0?C.green:C.red,fontWeight:800}},
+          ledger.safeToday>=0?'+'+fmtC(ledger.safeToday)+' banked':'−'+fmtC(-ledger.safeToday)+' deficit'),
+        h('span',null,ledger.monthOver?'Month end':'Today')
+      )
+    ),
+    /* Next week's preview */
+    variableEnvelope>0&&nextWeekRange&&h(SectionTitle,null,'Next Week’s Expected Budget'),
+    variableEnvelope>0&&nextWeekRange&&h('div',{style:{margin:'0 16px',padding:'14px 16px',background:C.card,borderRadius:14,boxShadow:C.shadowSm,border:`1px solid ${C.border}`}},
+      h('div',{style:{display:'flex',alignItems:'baseline',gap:6,marginBottom:4}},
+        h(AnimatedNumber,{key:month+'-nw',value:Math.max(0,nextWeekBudget),style:{fontFamily:'monospace',fontWeight:800,fontSize:22,color:C.text}}),
+        h('span',{style:{fontSize:11,fontWeight:700,color:C.text3}},'for '+nextWeekLen+' days')
+      ),
+      h('div',{style:{fontSize:11,color:C.text3,fontWeight:600}},
+        fmtC(ledger.dailyRate*nextWeekLen)+' plan'+(Math.abs(ledger.safeToday)>0.5?(ledger.safeToday>=0?' + '+fmtC(ledger.safeToday)+' carried in':' − '+fmtC(-ledger.safeToday)+' carried in'):'')+' — based on today’s pace')
     ),
     /* Committed This Month — reserved, informational only */
     committedRows.length>0&&h(SectionTitle,null,'Committed This Month — Reserved'),
