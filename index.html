@@ -684,7 +684,7 @@ function variableLedger(md,month,variableEnvelope,uncatTotal){
   for(let d=1;d<=effectiveDay;d++){
     const spent=(spendByDay[d]||0)+(d===effectiveDay?uncatTotal:0);
     balance=dailyRate+balance-spent;
-    days.push({day:d,spent,plan:dailyRate,balance});
+    days.push({day:d,spent,plan:dailyRate,balance,over:spent>dailyRate+0.5});
   }
   const last=days.length?days[days.length-1]:null;
 
@@ -702,8 +702,12 @@ function variableLedger(md,month,variableEnvelope,uncatTotal){
 // actually happened this month — plain SVG, no charting library needed.
 // Green while the running balance stays at or above zero (on pace or
 // banking a surplus), red the moment it dips below (a deficit being carried
-// into the days ahead).
-function TrendSparkline({values,height}){
+// into the days ahead). `overDays` (same length as `values`, optional) marks
+// which individual days themselves went over their daily plan — each gets a
+// small red marker on the line, so a past overspend stays visible exactly
+// where it happened instead of disappearing into a single lumped number the
+// moment its own day scrolls out of the weekly strip.
+function TrendSparkline({values,overDays,height}){
   height=height||46;
   const w=280;
   const n=values.length;
@@ -719,21 +723,48 @@ function TrendSparkline({values,height}){
   return h('svg',{viewBox:`0 0 ${w} ${height}`,width:'100%',height,style:{display:'block',overflow:'visible'}},
     h('line',{x1:0,y1:zeroY,x2:w,y2:zeroY,stroke:C.border2,strokeWidth:1,strokeDasharray:'3,3'}),
     h('polyline',{points:pts,fill:'none',stroke:color,strokeWidth:2.5,strokeLinejoin:'round',strokeLinecap:'round'}),
+    overDays&&values.map((v,i)=>overDays[i]&&i!==n-1?h('circle',{key:i,cx:x(i),cy:y(v),r:3.5,fill:C.red,stroke:'#fff',strokeWidth:1}):null),
     h('circle',{cx:x(n-1),cy:y(last),r:4,fill:color})
   );
+}
+
+// Finds the current unresolved run of negative rolling balance, if any — the
+// day it started, how many days it's lasted, and how many of those days were
+// themselves overspend days — so a past overspend keeps a visible, explicit
+// marker on Home for as long as it takes later days to earn it back, rather
+// than fading into a single "carried over" figure after its own day passes.
+function deficitStreak(ledger){
+  const days=ledger.days;
+  const n=days.length;
+  if(!n||days[n-1].balance>=-0.5)return null;
+  let i=n-1;
+  while(i>0&&days[i-1].balance<-0.5)i--;
+  const streakDays=days.slice(i);
+  return{
+    sinceDay:streakDays[0].day,
+    length:streakDays.length,
+    overspendDays:streakDays.filter(d=>d.over).length,
+    deficit:-days[n-1].balance,
+  };
 }
 
 // Converts a rupee surplus/deficit into an intuitive "day's worth" phrase
 // against the flat daily rate — e.g. ₹500 saved on a ₹1,000/day plan reads
 // as "About half a day saved" rather than a bare rupee figure.
-function dayWorthLabel(rupeeDiff,dailyRate){
+// The bare "X day(s)" quantity, with no saved/overspent suffix — shared by
+// dayWorthLabel below and by the deficit-streak card's "clears in ~" line.
+function dayQty(amount,dailyRate){
   if(!dailyRate||dailyRate<=0)return null;
-  const frac=rupeeDiff/dailyRate;
-  const abs=Math.abs(frac);
-  if(abs<0.15)return'Right on plan';
-  const rounded=Math.round(abs*2)/2;
-  const qty=rounded===0.5?'About half a day':rounded===1?'About a day':'About '+rounded+' days';
-  return qty+(frac>=0?' saved':' overspent');
+  const frac=Math.abs(amount)/dailyRate;
+  if(frac<0.15)return'no time at all';
+  const rounded=Math.round(frac*2)/2;
+  return rounded===0.5?'about half a day':rounded===1?'about a day':'about '+rounded+' days';
+}
+function dayWorthLabel(rupeeDiff,dailyRate){
+  const qty=dayQty(rupeeDiff,dailyRate);
+  if(qty===null)return null;
+  if(qty==='no time at all')return'Right on plan';
+  return qty.charAt(0).toUpperCase()+qty.slice(1)+(rupeeDiff>=0?' saved':' overspent');
 }
 
 // A small ring gauge — how much of a plan has been used. Fills clockwise
@@ -795,6 +826,10 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
   // (not just a shrinking cumulative balance), so the warning below fires
   // exactly when a day goes over, as asked.
   const todayOver=(ledger.hasStarted&&!ledger.monthOver)?Math.max(0,ledger.spentToday-ledger.dailyRate):0;
+  // Still unresolved deficit from past overspend days, if any — stays
+  // visible every day (not just the day it happened) until later
+  // underspending earns it back.
+  const streak=(ledger.hasStarted&&!ledger.monthOver)?deficitStreak(ledger):null;
 
   // "Budget Consumed This Month" — spent-vs-budget for every committed
   // category plus Variable (budget = its envelope, spent = category spend +
@@ -895,6 +930,21 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
       ),
       !hasCommitted&&h('div',{style:{marginTop:8,fontSize:11.5,color:C.text3,fontWeight:600,textAlign:'center'}},'Set Fixed, Savings, Family and Debts budgets in Settings for an accurate split — right now your whole income counts as Variable.')
     ),
+    /* Working Off an Overspend — stays visible every day the rolling balance
+       remains negative, not just on the day the overspend itself happened,
+       so a past overspend doesn't quietly vanish into a single "carried
+       over" number the moment its own day scrolls out of the week strip. */
+    streak&&h('div',{style:{margin:'10px 16px 0',padding:'14px 16px',borderRadius:16,background:C.redlt,border:`1.5px solid ${C.red}`,display:'flex',alignItems:'center',gap:12}},
+      h('span',{style:{fontSize:'1.6rem'}},'⏳'),
+      h('div',{style:{flex:1}},
+        h('div',{style:{fontWeight:800,color:C.red,fontSize:13.5}},
+          'Working Off an Overspend'+(streak.overspendDays>0?' ('+streak.overspendDays+' day'+(streak.overspendDays>1?'s':'')+')':'')),
+        h('div',{style:{fontSize:11.5,color:C.text2,marginTop:2}},
+          'Since day '+streak.sinceDay+' · '+streak.length+' day'+(streak.length>1?'s':'')+' running'
+          +(dayQty(streak.deficit,ledger.dailyRate)?' · clears after ~'+dayQty(streak.deficit,ledger.dailyRate)+' of no Variable spending':''))
+      ),
+      h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.red,fontSize:15}},'−'+fmtC(streak.deficit))
+    ),
     /* Today vs Plan — the day's expected vs actual Variable spend, framed in
        "day's worth" terms so a rupee gap reads as intuitively as a rupee
        figure (e.g. ₹500 under a ₹1,000 plan ≈ "about half a day saved"). */
@@ -958,7 +1008,7 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
     /* Trend across the month so far */
     variableEnvelope>0&&ledger.days.length>=2&&h(SectionTitle,null,'This Month’s Pace'),
     variableEnvelope>0&&ledger.days.length>=2&&h('div',{style:{margin:'0 16px',padding:'14px 16px',background:C.card,borderRadius:14,boxShadow:C.shadowSm,border:`1px solid ${C.border}`}},
-      h(TrendSparkline,{values:ledger.days.map(d=>d.balance)}),
+      h(TrendSparkline,{values:ledger.days.map(d=>d.balance),overDays:ledger.days.map(d=>d.over)}),
       h('div',{style:{display:'flex',justifyContent:'space-between',marginTop:8,fontSize:11,color:C.text3,fontWeight:600}},
         h('span',null,'Day 1'),
         h('span',{style:{color:ledger.safeToday>=0?C.green:C.red,fontWeight:800}},
