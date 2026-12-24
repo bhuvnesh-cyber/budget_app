@@ -271,17 +271,18 @@ function sundaysInMonth(ym){
 }
 // Splits the month into weeks that each END on a Sunday — Week 1 runs from
 // day 1 through the first Sunday, Week 2 from the day after through the next
-// Sunday, and so on. Any trailing days after the final Sunday are folded into
-// the last week, so every day of the month belongs to exactly one week and
-// the week count always matches the number of Sundays.
+// Sunday, and so on. Trailing days after the final Sunday become their OWN
+// short final week (never folded into the previous one) — otherwise a month
+// whose last Sunday lands well before month-end would produce one oddly long
+// "week" (e.g. 11 days) that looks broken as a 7-day day-chip strip.
 function weekRangesForMonth(ym){
   const total=daysInMonth(ym);
   const sundays=sundaysInMonth(ym);
   if(sundays.length===0)return[{week:1,start:1,end:total}];
   const ranges=[];
   let prevEnd=0;
-  sundays.forEach((s,i)=>{ranges.push({week:i+1,start:prevEnd+1,end:s});prevEnd=s});
-  if(prevEnd<total)ranges[ranges.length-1].end=total;
+  sundays.forEach(s=>{ranges.push({week:ranges.length+1,start:prevEnd+1,end:s});prevEnd=s});
+  if(prevEnd<total)ranges.push({week:ranges.length+1,start:prevEnd+1,end:total});
   return ranges;
 }
 
@@ -1001,8 +1002,29 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
   const cardDue=bal?(+bal.sbi||0)+(+bal.yes||0):0;
   const remainingAfterCredit=bal?(+bal.debit||0)-cardDue:remaining-cardDue;
 
+  // Top-of-page glance strip: the three numbers worth seeing before anything
+  // else — what came in, what's actually gone out (categorized + still
+  // uncategorized), and what's really left once outstanding card dues are
+  // accounted for. "Remaining After Credit" used to be buried near the
+  // bottom of the page; it's the truest "what do I actually have" figure
+  // (it already nets out card debt the Hero's envelope split doesn't know
+  // about), so it belongs up here with the other headline numbers.
+  const topStats=[
+    {key:'income',label:'Income',icon:'💰',color:C.indigo,value:income},
+    {key:'spent',label:'Spent',icon:'🧾',color:overspent>0.5?C.red:C.purple,value:totalReal},
+    {key:'credit',label:'After Credit',icon:'🏦',color:leftColor(remainingAfterCredit),value:Math.abs(remainingAfterCredit),tag:remainingAfterCredit>=0?'left':'short'},
+  ];
+
   return h('div',{style:{flex:1,overflowY:'auto',paddingBottom:90}},
     h(MonthBar,{month,setMonth}),
+    h('div',{style:{margin:'12px 16px 0',display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8}},
+      topStats.map(s=>h('div',{key:s.key,style:{background:C.card,borderRadius:14,padding:'11px 6px 10px',border:`1px solid ${C.border}`,boxShadow:C.shadowSm,display:'flex',flexDirection:'column',alignItems:'center',gap:3}},
+        h('div',{style:{width:28,height:28,borderRadius:9,background:s.color+'18',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'0.9rem'}},s.icon),
+        h('div',{style:{fontSize:8.5,fontWeight:700,color:C.text3,textTransform:'uppercase',letterSpacing:'.04em',marginTop:1}},s.label),
+        h(AnimatedNumber,{key:month+'-'+s.key,value:s.value,style:{fontSize:13,fontWeight:800,fontFamily:'monospace',color:s.color,letterSpacing:'-.01em'}}),
+        s.tag&&h('div',{style:{fontSize:8,fontWeight:700,color:s.color,opacity:.8}},s.tag)
+      ))
+    ),
     (overspent>0.5||uncatTotal>0.5||todayOver>0.5) && h('div',{style:{margin:'12px 16px 0',background:C.card,borderRadius:14,border:`1px solid ${C.border}`,boxShadow:C.shadowSm,overflow:'hidden'}},
       overspent>0.5 && h('div',{style:{display:'flex',alignItems:'center',gap:9,padding:'10px 14px',borderBottom:(uncatTotal>0.5||todayOver>0.5)?`1px solid ${C.border}`:'none'}},
         h('span',{style:{fontSize:'1.05rem',flexShrink:0}},'🔺'),
