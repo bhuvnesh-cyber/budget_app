@@ -873,6 +873,37 @@ function DonutRing({pct,size,stroke,color,bg,children}){
   );
 }
 
+// Day-by-day chip row for a single week — used inside the Weekly Summary to
+// show whichever week (past or current) the person taps open. A future day
+// (one that hasn't happened yet, e.g. the tail end of the current week)
+// shows a placeholder "–" instead of a ring, same as the old "This Week"
+// strip this replaces.
+function WeekDayChips({range,ledger,month}){
+  const[y,mo]=month.split('-').map(Number);
+  const weekdayLabel=d=>new Date(y,mo-1,d).toLocaleDateString('en-IN',{weekday:'short'}).slice(0,2);
+  const days=[];
+  for(let d=range.start;d<=range.end;d++){
+    const entry=ledger.days.find(x=>x.day===d);
+    days.push({day:d,spent:entry?entry.spent:null,isToday:month===curYm()&&d===ledger.todayNum,isFuture:!entry});
+  }
+  return h('div',{style:{display:'grid',gridTemplateColumns:`repeat(${days.length},1fr)`,gap:5,marginTop:10,paddingTop:10,borderTop:`1px solid ${C.border}`}},
+    days.map(wd=>{
+      const over=!wd.isFuture&&wd.spent>ledger.dailyRate+0.5;
+      const fg=wd.isFuture?C.text3:(over?C.red:C.green);
+      const pct=wd.isFuture?0:(ledger.dailyRate>0?wd.spent/ledger.dailyRate*100:0);
+      return h('div',{key:wd.day,title:wd.isFuture?'Upcoming':fmtC(wd.spent)+' of '+fmtC(ledger.dailyRate),
+        style:{display:'flex',flexDirection:'column',alignItems:'center',gap:3}},
+        h('div',{style:{fontSize:8,fontWeight:800,color:fg,opacity:.8}},weekdayLabel(wd.day)),
+        h('div',{style:{borderRadius:'50%',boxShadow:wd.isToday?`0 0 0 2px ${C.indigo}`:'none',padding:2}},
+          h(DonutRing,{pct,size:27,stroke:3.5,color:fg,bg:C.card2},
+            h('span',{style:{fontSize:8,fontWeight:800,color:fg}},wd.day))
+        ),
+        h('div',{style:{fontSize:8,fontWeight:800,fontFamily:'monospace',color:fg}},wd.isFuture?'–':fmtC(wd.spent).replace('₹',''))
+      );
+    })
+  );
+}
+
 /* ══════════════════════════ DASHBOARD ══════════════════════════ */
 // Home is built around one question: "how much can I safely spend today —
 // and this week, and next week?" Fixed Expenses, Savings, Family (Support)
@@ -934,15 +965,14 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
   const weekRanges=weekRangesForMonth(month);
   const refDay=ledger.hasStarted?ledger.effectiveDay:1;
   const curWeekRange=weekRanges.find(r=>refDay>=r.start&&refDay<=r.end)||weekRanges[0];
-  const weekDays=[];
-  for(let d=curWeekRange.start;d<=curWeekRange.end;d++){
-    const entry=ledger.days.find(x=>x.day===d);
-    weekDays.push({day:d,spent:entry?entry.spent:null,isToday:month===curYm()&&d===ledger.todayNum,isFuture:!entry});
-  }
   const[weekYear,weekMonthNum]=month.split('-').map(Number);
-  const weekdayLabel=d=>new Date(weekYear,weekMonthNum-1,d).toLocaleDateString('en-IN',{weekday:'short'}).slice(0,2);
-  const weekSpentSoFar=weekDays.filter(w=>!w.isFuture).reduce((s,w)=>s+w.spent,0);
-  const weekPlanSoFar=weekDays.filter(w=>!w.isFuture).length*ledger.dailyRate;
+
+  // Which week's day-by-day chips are expanded in the Weekly Summary below.
+  // Defaults to the current week each time the browsed month changes, and
+  // toggles (single-expand accordion) when any week row is tapped — so any
+  // past week's daily breakdown is one tap away, not just the current one.
+  const[expandedWeek,setExpandedWeek]=useState(curWeekRange.week);
+  useEffect(()=>{setExpandedWeek(curWeekRange.week)},[month]);
 
   // Next week's preview, if this month has one left.
   const curWeekIdx=weekRanges.findIndex(r=>r===curWeekRange);
@@ -1072,44 +1102,25 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
         )
       );
     })(),
-    /* This Week — daily trend strip */
-    variableEnvelope>0&&h(SectionTitle,null,'This Week — Daily Trend'),
-    variableEnvelope>0&&h('div',{style:{padding:'0 16px'}},
-      h('div',{style:{display:'grid',gridTemplateColumns:`repeat(${weekDays.length},1fr)`,gap:6,marginBottom:8}},
-        weekDays.map(wd=>{
-          const over=!wd.isFuture&&wd.spent>ledger.dailyRate+0.5;
-          const fg=wd.isFuture?C.text3:(over?C.red:C.green);
-          const pct=wd.isFuture?0:(ledger.dailyRate>0?wd.spent/ledger.dailyRate*100:0);
-          return h('div',{key:wd.day,title:wd.isFuture?'Upcoming':fmtC(wd.spent)+' of '+fmtC(ledger.dailyRate),
-            style:{display:'flex',flexDirection:'column',alignItems:'center',gap:4}},
-            h('div',{style:{fontSize:9,fontWeight:800,color:fg,opacity:.8}},weekdayLabel(wd.day)),
-            h('div',{style:{borderRadius:'50%',boxShadow:wd.isToday?`0 0 0 2px ${C.indigo}`:'none',padding:2}},
-              h(DonutRing,{pct,size:30,stroke:4,color:fg,bg:C.card2},
-                h('span',{style:{fontSize:9,fontWeight:800,color:fg}},wd.day)
-              )
-            ),
-            h('div',{style:{fontSize:9.5,fontWeight:800,fontFamily:'monospace',color:fg}},
-              wd.isFuture?'–':fmtC(wd.spent).replace('₹',''))
-          );
-        })
-      ),
-      h('div',{style:{display:'flex',justifyContent:'space-between',fontSize:11.5,color:C.text3,fontWeight:600,padding:'0 2px'}},
-        h('span',null,'This week: '+fmtC(weekSpentSoFar)+' of '+fmtC(weekPlanSoFar)+' planned so far'),
-        weekPlanSoFar>0&&h('span',{style:{color:weekSpentSoFar>weekPlanSoFar?C.red:C.green,fontWeight:800}},
-          weekSpentSoFar>weekPlanSoFar?fmtC(weekSpentSoFar-weekPlanSoFar)+' over':fmtC(weekPlanSoFar-weekSpentSoFar)+' under')
-      )
-    ),
     /* Trend across the month so far */
     variableEnvelope>0&&ledger.days.length>=2&&h(SectionTitle,null,'This Month’s Pace'),
-    variableEnvelope>0&&ledger.days.length>=2&&h('div',{style:{margin:'0 16px',padding:'14px 16px',background:C.card,borderRadius:14,boxShadow:C.shadowSm,border:`1px solid ${C.border}`}},
-      h(TrendSparkline,{values:ledger.days.map(d=>d.balance),overDays:ledger.days.map(d=>d.over)}),
-      h('div',{style:{display:'flex',justifyContent:'space-between',marginTop:8,fontSize:11,color:C.text3,fontWeight:600}},
-        h('span',null,'Day 1'),
-        h('span',{style:{color:ledger.safeToday>=0?C.green:C.red,fontWeight:800}},
-          ledger.safeToday>=0?'+'+fmtC(ledger.safeToday)+' banked':'−'+fmtC(-ledger.safeToday)+' deficit'),
-        h('span',null,ledger.monthOver?'Month end':'Today')
-      )
-    ),
+    variableEnvelope>0&&ledger.days.length>=2&&(()=>{
+      const best=ledger.days.reduce((a,b)=>b.spent<a.spent?b:a);
+      const worst=ledger.days.reduce((a,b)=>b.spent>a.spent?b:a);
+      return h('div',{style:{margin:'0 16px',padding:'14px 16px',background:C.card,borderRadius:14,boxShadow:C.shadowSm,border:`1px solid ${C.border}`}},
+        h(TrendSparkline,{values:ledger.days.map(d=>d.balance),overDays:ledger.days.map(d=>d.over)}),
+        h('div',{style:{display:'flex',justifyContent:'space-between',marginTop:8,fontSize:11,color:C.text3,fontWeight:600}},
+          h('span',null,'Day 1'),
+          h('span',{style:{color:ledger.safeToday>=0?C.green:C.red,fontWeight:800}},
+            ledger.safeToday>=0?'+'+fmtC(ledger.safeToday)+' banked':'−'+fmtC(-ledger.safeToday)+' deficit'),
+          h('span',null,ledger.monthOver?'Month end':'Today')
+        ),
+        ledger.days.length>=4&&h('div',{style:{display:'flex',justifyContent:'space-between',marginTop:8,paddingTop:8,borderTop:`1px solid ${C.border}`,fontSize:10.5,fontWeight:700}},
+          h('span',{style:{color:C.green}},'Lightest: Day '+best.day+' · '+fmtC(best.spent)),
+          h('span',{style:{color:C.red}},'Heaviest: Day '+worst.day+' · '+fmtC(worst.spent))
+        )
+      );
+    })(),
     /* Next week's preview */
     variableEnvelope>0&&nextWeekRange&&h(SectionTitle,null,'Next Week’s Expected Budget'),
     variableEnvelope>0&&nextWeekRange&&h('div',{style:{margin:'0 16px',padding:'14px 16px',background:C.card,borderRadius:14,boxShadow:C.shadowSm,border:`1px solid ${C.border}`}},
@@ -1121,27 +1132,35 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
         fmtC(ledger.dailyRate*nextWeekLen)+' plan'+(Math.abs(ledger.safeToday)>0.5?(ledger.safeToday>=0?' + '+fmtC(ledger.safeToday)+' carried in':' − '+fmtC(-ledger.safeToday)+' carried in'):'')+' — based on today’s pace')
     ),
     /* Weekly Summary — every week of the month so far (not just the current
-       one), spent vs. planned, so the whole month's week-by-week pattern is
-       visible in one place. */
+       one), spent vs. planned. Tap any week — past or current — to expand
+       its own day-by-day chips, same ones the old "This Week" strip showed,
+       so a past week's daily pattern is one tap away instead of hidden once
+       the week ends. */
     variableEnvelope>0&&weekSummaries.length>0&&h(SectionTitle,null,'Weekly Summary'),
     variableEnvelope>0&&weekSummaries.length>0&&h('div',{style:{padding:'0 16px',display:'flex',flexDirection:'column',gap:8}},
       weekSummaries.map(w=>{
         const over=w.spent>w.planned+0.5;
         const diffColor=w.planned<=0?C.text3:(over?C.red:C.green);
-        return h('div',{key:w.week,style:{display:'flex',alignItems:'center',gap:10,background:C.card,borderRadius:12,padding:'10px 12px',border:`1.5px solid ${w.isCurrent?C.indigo+'55':C.border}`,boxShadow:C.shadowSm}},
-          h('div',{style:{flexShrink:0,width:40,textAlign:'center'}},
-            h('div',{style:{fontSize:10,fontWeight:800,color:w.isCurrent?C.indigo:C.text3}},'W'+w.week),
-            w.isCurrent&&h('div',{style:{fontSize:8,fontWeight:700,color:C.indigo,marginTop:1}},'NOW')
+        const open=expandedWeek===w.week;
+        return h('div',{key:w.week,onClick:()=>setExpandedWeek(open?null:w.week),
+          style:{background:C.card,borderRadius:12,padding:'10px 12px',border:`1.5px solid ${w.isCurrent?C.indigo+'55':C.border}`,boxShadow:C.shadowSm,cursor:'pointer'}},
+          h('div',{style:{display:'flex',alignItems:'center',gap:10}},
+            h('div',{style:{flexShrink:0,width:40,textAlign:'center'}},
+              h('div',{style:{fontSize:10,fontWeight:800,color:w.isCurrent?C.indigo:C.text3}},'W'+w.week),
+              w.isCurrent&&h('div',{style:{fontSize:8,fontWeight:700,color:C.indigo,marginTop:1}},'NOW')
+            ),
+            h('div',{style:{flex:1,minWidth:0}},
+              h('div',{style:{fontSize:11.5,fontWeight:700,color:C.text}},w.label),
+              h('div',{style:{marginTop:5}},h(Bar,{pct:w.planned>0?w.spent/w.planned*100:(w.spent>0?100:0),color:over?C.red:C.indigo}))
+            ),
+            h('div',{style:{flexShrink:0,textAlign:'right'}},
+              h('div',{style:{fontSize:12,fontWeight:800,fontFamily:'monospace',color:C.text}},fmtC(w.spent)),
+              h('div',{style:{fontSize:10,fontWeight:700,fontFamily:'monospace',color:diffColor}},
+                w.planned<=0?'of '+fmtC(w.planned)+' plan':(over?fmtC(w.spent-w.planned)+' over':fmtC(w.planned-w.spent)+' under'))
+            ),
+            h('span',{style:{fontSize:10,color:C.text3,flexShrink:0,transform:open?'rotate(180deg)':'none',transition:'transform .2s'}},'▾')
           ),
-          h('div',{style:{flex:1,minWidth:0}},
-            h('div',{style:{fontSize:11.5,fontWeight:700,color:C.text}},w.label),
-            h('div',{style:{marginTop:5}},h(Bar,{pct:w.planned>0?w.spent/w.planned*100:(w.spent>0?100:0),color:over?C.red:C.indigo}))
-          ),
-          h('div',{style:{flexShrink:0,textAlign:'right'}},
-            h('div',{style:{fontSize:12,fontWeight:800,fontFamily:'monospace',color:C.text}},fmtC(w.spent)),
-            h('div',{style:{fontSize:10,fontWeight:700,fontFamily:'monospace',color:diffColor}},
-              w.planned<=0?'of '+fmtC(w.planned)+' plan':(over?fmtC(w.spent-w.planned)+' over':fmtC(w.planned-w.spent)+' under'))
-          )
+          open&&h(WeekDayChips,{range:w,ledger,month})
         );
       })
     ),
