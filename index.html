@@ -149,6 +149,18 @@ function recentSubIds(data,limit,exclude){
 // subcategory (Rent, WiFi, Milk, etc) that hasn't already been logged THIS
 // month — these are the recurring bills a "Repeat from Last Month" chip can
 // one-tap prefill (category, subcategory, amount, and source).
+// The dates (YYYY-MM-DD) of this month's balance updates, most recent
+// first, deduplicated — a much better record of "when did this money
+// actually leave the account" than whatever date happens to be selected the
+// moment a backlog of uncategorized spending is later sorted into
+// categories (which otherwise defaults to "today", however late that sort
+// happens to be).
+function recentBalanceDates(md,limit){
+  const set=new Set();
+  (md.balanceLog||[]).forEach(e=>{if(e&&e.at)set.add(e.at.slice(0,10))});
+  return Array.from(set).sort().reverse().slice(0,limit||6);
+}
+function shortDate(d){return new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}
 function lastMonthFixedEntries(data,month,md){
   const prevMd=getMonth(data,prevM(month));
   const fixedIds=categoriesFor(data).find(c=>c.id==='fixed').subs.map(s=>s.id);
@@ -410,6 +422,25 @@ function SwipeRow({onDelete,children}){
       children)
   );
 }
+// Quick date-pick chips for an expense's date field: "Today" plus the
+// dates of recent balance updates — tapping one assigns the expense to the
+// day the spend was actually recorded, instead of leaving it on whatever
+// day you happen to be sorting your backlog.
+function DateQuickPicks({date,setDate,balanceDates}){
+  const chips=[];
+  if(date!==today())chips.push({key:'today',label:'Today',val:today()});
+  balanceDates.forEach(d=>{if(d!==today())chips.push({key:d,label:shortDate(d),val:d})});
+  if(chips.length===0)return null;
+  return h('div',{style:{display:'flex',flexDirection:'column',gap:4,marginBottom:12}},
+    h('div',{style:{fontSize:10.5,color:C.text3,fontWeight:600}},'Quick pick — date you updated your balance:'),
+    h('div',{style:{display:'flex',gap:6,overflowX:'auto'}},
+      chips.map(c=>h('button',{key:c.key,onClick:()=>setDate(c.val),
+        style:{flexShrink:0,padding:'6px 11px',borderRadius:99,border:`1.5px solid ${date===c.val?C.indigo:C.border2}`,background:date===c.val?C.indigolt:C.card2,color:date===c.val?C.indigo:C.text2,fontWeight:700,fontSize:11.5,cursor:'pointer',fontFamily:'inherit',whiteSpace:'nowrap'}},
+        c.label))
+    )
+  );
+}
+
 // Tweens a number from its previous value to its new one over ~500ms
 // (ease-out) whenever `value` changes, instead of the figure just snapping —
 // used for the hero currency figures people actually watch move (income,
@@ -913,7 +944,7 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
       h('span',{style:{fontSize:'1.6rem'}},'⚠️'),
       h('div',{style:{flex:1}},
         h('div',{style:{fontWeight:800,color:C.orange,fontSize:14}},'Uncategorized Spending'),
-        h('div',{style:{fontSize:12,color:C.text2}},'Tap to categorize '+fmtC(uncatTotal)+' — already subtracted from Safe to Spend, but not attributed to any single day until you sort it')
+        h('div',{style:{fontSize:12,color:C.text2}},'Tap to categorize '+fmtC(uncatTotal)+' — already subtracted from Safe to Spend. When you sort it, pick the date you updated your balance (not today) for accurate daily/weekly figures')
       ),
       h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.orange,fontSize:16}},fmtC(uncatTotal))
     ),
@@ -1363,7 +1394,8 @@ function CategorizePage({data,month,prefillSubId,onAddTxn,onEditTxn,onDeleteTxn,
   const[subId,setSubId]=useState(prefillSubId||'');
   const[source,setSource]=useState('debit');
   const[desc,setDesc]=useState('');
-  const[date,setDate]=useState(month===curYm()?today():month+'-01');
+  const balanceDates=recentBalanceDates(md,6);
+  const[date,setDate]=useState(balanceDates[0]||(month===curYm()?today():month+'-01'));
   const[err,setErr]=useState('');
   const[errField,setErrField]=useState(null); // 'amount' | 'cat' | 'sub' | null
   const[editing,setEditing]=useState(null); // {ym,txn}
@@ -1494,10 +1526,10 @@ function CategorizePage({data,month,prefillSubId,onAddTxn,onEditTxn,onDeleteTxn,
           h('div',null,s.short),
           h('div',{style:{fontSize:9,fontWeight:600,opacity:.8,marginTop:1}},fmtC(buckets[s.id]||0)+' left')))
       ),
-      h('div',{style:{display:'flex',gap:8,marginBottom:12}},
-        h('input',{type:'date',value:date,onChange:e=>setDate(e.target.value),style:{flex:1,padding:'10px 12px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:13,color:C.text,fontFamily:'inherit',outline:'none'}}),
-        date!==today()&&h('button',{onClick:()=>setDate(today()),style:{padding:'0 16px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,color:C.indigo,fontWeight:700,fontSize:12,cursor:'pointer',fontFamily:'inherit',whiteSpace:'nowrap'}},'Today')
+      h('div',{style:{marginBottom:6}},
+        h('input',{type:'date',value:date,onChange:e=>setDate(e.target.value),style:{width:'100%',padding:'10px 12px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:13,color:C.text,fontFamily:'inherit',outline:'none'}})
       ),
+      h(DateQuickPicks,{date,setDate,balanceDates}),
       h('input',{value:desc,onChange:e=>setDesc(e.target.value),placeholder:'📝 Description (optional)',
         style:{width:'100%',padding:'10px 12px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:14,color:C.text,fontFamily:'inherit',outline:'none',marginBottom:12}}),
       err&&h('div',{style:{color:C.red,fontSize:12,fontWeight:600,marginBottom:10}},err),
@@ -1552,6 +1584,7 @@ function EditTxnSheet({data,ym,txn,onSave,onClose}){
   // Available for the currently-selected source, as if this transaction's old
   // amount were already given back (since editing may keep or change source).
   const availForSource=(originMd.uncategorized[source]||0)+(source===txn.source?txn.amount:0);
+  const balanceDates=recentBalanceDates(originMd,6);
 
   function flagField(field,ref){
     setErrField(field);
@@ -1604,12 +1637,10 @@ function EditTxnSheet({data,ym,txn,onSave,onClose}){
       SOURCES.map(s=>h('button',{key:s.id,onClick:()=>setSource(s.id),
         style:{flex:1,padding:'9px',borderRadius:10,border:`1.5px solid ${source===s.id?s.color:C.border}`,background:source===s.id?s.color+'18':C.card2,color:source===s.id?s.color:C.text2,fontWeight:700,fontSize:12,cursor:'pointer',fontFamily:'inherit'}},s.short))
     ),
-    h('div',{style:{padding:'0 20px 12px'}},
-      h('div',{style:{display:'flex',gap:8}},
-        h('input',{type:'date',value:date,onChange:e=>setDate(e.target.value),style:{flex:1,padding:'10px 12px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:13,color:C.text,fontFamily:'inherit',outline:'none'}}),
-        date!==today()&&h('button',{onClick:()=>setDate(today()),style:{padding:'0 16px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,color:C.indigo,fontWeight:700,fontSize:12,cursor:'pointer',fontFamily:'inherit',whiteSpace:'nowrap'}},'Today')
-      )
+    h('div',{style:{padding:'0 20px 6px'}},
+      h('input',{type:'date',value:date,onChange:e=>setDate(e.target.value),style:{width:'100%',padding:'10px 12px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:13,color:C.text,fontFamily:'inherit',outline:'none'}})
     ),
+    h('div',{style:{padding:'0 20px'}},h(DateQuickPicks,{date,setDate,balanceDates})),
     h('div',{style:{padding:'0 20px 12px'}},
       h('input',{value:desc,onChange:e=>setDesc(e.target.value),placeholder:'📝 Description (optional)',
         style:{width:'100%',padding:'10px 12px',borderRadius:10,border:`1.5px solid ${C.border2}`,background:C.card2,fontSize:14,color:C.text,fontFamily:'inherit',outline:'none'}})
