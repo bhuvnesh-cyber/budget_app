@@ -693,15 +693,23 @@ function WeeklyInsights({data,md,month,onQuickCategorize}){
 // allowance: overspend today and tomorrow starts smaller; stay under and
 // tomorrow starts bigger.
 //
-// Uncategorized spending has no date of its own — it's a backlog that built
-// up since it was last sorted, not something that happened on one specific
-// day. It still has to count against what's safe to spend right now
-// (conservative — don't let it hide), but it's applied ONCE, after the
-// day-by-day walk, as a standing "not yet dated" adjustment to the final
-// balance — never injected into any single day's `spent`. That keeps the
-// day-by-day picture (chips, sparkline, Today vs Plan, deficit streak) built
-// entirely from real, dated transactions, so a three-week-old backlog never
-// shows up looking like a single day's ₹20,000 binge.
+// Uncategorized spending doesn't have a *category* yet, but it DOES have a
+// date — the day you updated your balance and the app noticed the money was
+// gone, recorded in md.balanceLog. That's a far better record of when it was
+// actually spent than either (a) "today", whenever the ledger happens to
+// recompute, or (b) whenever you eventually get around to sorting it into a
+// subcategory. So instead of dumping the whole backlog onto one day, each
+// balance-update entry's amount is attributed to ITS OWN day.
+//
+// Some of what a balance update recorded has since been categorized (moved
+// into a dated transaction elsewhere) — that portion is already counted via
+// the dated-transaction walk below, so counting it again here would double
+// it. We don't know exactly which recorded rupees got sorted, so we assume
+// the oldest recorded money gets categorized first (a FIFO assumption) and
+// treat whatever's left over — exactly equal to today's uncatTotal — as
+// still sitting on the most recently recorded days. This keeps the maths
+// exact (the days always sum to uncatTotal, never more or less) while
+// spreading it across the real days it was noticed, not one single day.
 function variableLedger(md,month,variableEnvelope,uncatTotal){
   const totalDays=daysInMonth(month);
   const dailyRate=totalDays?variableEnvelope/totalDays:0;
@@ -718,23 +726,56 @@ function variableLedger(md,month,variableEnvelope,uncatTotal){
     spendByDay[d]=(spendByDay[d]||0)+t.amount;
   });
 
+  // How much new spend was recorded on each day via a balance update,
+  // regardless of category (balance updates don't know categories — that's
+  // exactly why some of it is still sitting in the uncategorized pool).
+  const recordedByDay={};
+  let totalRecorded=0;
+  (md.balanceLog||[]).forEach(e=>{
+    if(!e||!e.at)return;
+    const amt=Math.max(0,+e.totalNew||0);
+    if(!amt)return;
+    const dstr=e.at.slice(0,10);
+    const day=(dstr.slice(0,7)===month)?Math.min(+dstr.slice(8,10),effectiveDay||totalDays):(effectiveDay||totalDays);
+    if(day<1||day>effectiveDay)return; // ignore anything outside the days we're walking
+    recordedByDay[day]=(recordedByDay[day]||0)+amt;
+    totalRecorded+=amt;
+  });
+  // FIFO: assume the EARLIEST recorded rupees are the ones already sorted
+  // into categories (since totalRecorded - uncatTotal is exactly how much
+  // has been categorized so far), so whatever remains uncategorized is the
+  // most recently recorded money.
+  const categorizedCursor={left:Math.max(0,totalRecorded-uncatTotal)};
+  const stillUncatByDay={};
+  for(let d=1;d<=effectiveDay;d++){
+    const dayRecorded=recordedByDay[d]||0;
+    if(!dayRecorded)continue;
+    const consumed=Math.min(dayRecorded,categorizedCursor.left);
+    const remainder=dayRecorded-consumed;
+    if(remainder>0)stillUncatByDay[d]=(stillUncatByDay[d]||0)+remainder;
+    categorizedCursor.left-=consumed;
+  }
+  // Exact reconciliation: if balance-log history can't fully account for
+  // uncatTotal (e.g. after a manual bucket adjustment with no log entry),
+  // the shortfall falls on the most recent day — same honest fallback as
+  // "no record at all".
+  const allocated=Object.values(stillUncatByDay).reduce((s,v)=>s+v,0);
+  const leftover=uncatTotal-allocated;
+  if(leftover>0.5&&effectiveDay>0)stillUncatByDay[effectiveDay]=(stillUncatByDay[effectiveDay]||0)+leftover;
+
   let balance=0;
   const days=[];
   for(let d=1;d<=effectiveDay;d++){
-    const spent=spendByDay[d]||0;
+    const spent=(spendByDay[d]||0)+(stillUncatByDay[d]||0);
     balance=dailyRate+balance-spent;
     days.push({day:d,spent,plan:dailyRate,balance,over:spent>dailyRate+0.5});
   }
   const last=days.length?days[days.length-1]:null;
-  const cleanBalance=last?last.balance:dailyRate;
-  // The one place uncategorized backlog is subtracted — after the clean
-  // day-by-day walk, as a lump-sum adjustment to "safe to spend right now".
-  const safeToday=cleanBalance-uncatTotal;
 
   return{
     totalDays,dailyRate,effectiveDay,todayNum,days,
     carryIn:days.length>1?days[days.length-2].balance:0,
-    safeToday,
+    safeToday:last?last.balance:dailyRate,
     spentToday:last?last.spent:0,
     uncatTotal,
     hasStarted:effectiveDay>0,
@@ -944,7 +985,7 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
       h('span',{style:{fontSize:'1.6rem'}},'⚠️'),
       h('div',{style:{flex:1}},
         h('div',{style:{fontWeight:800,color:C.orange,fontSize:14}},'Uncategorized Spending'),
-        h('div',{style:{fontSize:12,color:C.text2}},'Tap to categorize '+fmtC(uncatTotal)+' — already subtracted from Safe to Spend. When you sort it, pick the date you updated your balance (not today) for accurate daily/weekly figures')
+        h('div',{style:{fontSize:12,color:C.text2}},'Tap to categorize '+fmtC(uncatTotal)+' — already estimated onto the days you updated your balance. Categorize it (picking that same date) for exact subcategories')
       ),
       h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.orange,fontSize:16}},fmtC(uncatTotal))
     ),
@@ -986,7 +1027,7 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
                 (ledger.carryIn>=0?'Includes +'+fmtC(ledger.carryIn)+' banked':'Includes −'+fmtC(-ledger.carryIn)+' carried over')+' from earlier days'
                 +(dayWorthLabel(ledger.carryIn,ledger.dailyRate)?' ('+dayWorthLabel(ledger.carryIn,ledger.dailyRate).toLowerCase()+')':'')),
               uncatTotal>0.5&&h('div',{style:{fontSize:11.5,fontWeight:600,opacity:.85,marginTop:4}},
-                'Also −'+fmtC(uncatTotal)+' uncategorized, not tied to any one day — categorize it for an exact figure')
+                'Includes '+fmtC(uncatTotal)+' uncategorized, estimated onto the days you updated your balance — categorize it for exact subcategories')
             )
       ),
       !hasCommitted&&h('div',{style:{marginTop:8,fontSize:11.5,color:C.text3,fontWeight:600,textAlign:'center'}},'Set Fixed, Savings, Family and Debts budgets in Settings for an accurate split — right now your whole income counts as Variable.')
