@@ -660,9 +660,17 @@ function WeeklyInsights({data,md,month,onQuickCategorize}){
 // many days happen to be left. Walking day 1 → today, each day's own over-
 // or underspend against that flat rate rolls straight into the NEXT day's
 // allowance: overspend today and tomorrow starts smaller; stay under and
-// tomorrow starts bigger. Uncategorized spending is folded into the most
-// recently elapsed day (conservatively — we don't know which day it really
-// happened on) so it's reflected immediately instead of waiting to be sorted.
+// tomorrow starts bigger.
+//
+// Uncategorized spending has no date of its own — it's a backlog that built
+// up since it was last sorted, not something that happened on one specific
+// day. It still has to count against what's safe to spend right now
+// (conservative — don't let it hide), but it's applied ONCE, after the
+// day-by-day walk, as a standing "not yet dated" adjustment to the final
+// balance — never injected into any single day's `spent`. That keeps the
+// day-by-day picture (chips, sparkline, Today vs Plan, deficit streak) built
+// entirely from real, dated transactions, so a three-week-old backlog never
+// shows up looking like a single day's ₹20,000 binge.
 function variableLedger(md,month,variableEnvelope,uncatTotal){
   const totalDays=daysInMonth(month);
   const dailyRate=totalDays?variableEnvelope/totalDays:0;
@@ -682,17 +690,22 @@ function variableLedger(md,month,variableEnvelope,uncatTotal){
   let balance=0;
   const days=[];
   for(let d=1;d<=effectiveDay;d++){
-    const spent=(spendByDay[d]||0)+(d===effectiveDay?uncatTotal:0);
+    const spent=spendByDay[d]||0;
     balance=dailyRate+balance-spent;
     days.push({day:d,spent,plan:dailyRate,balance,over:spent>dailyRate+0.5});
   }
   const last=days.length?days[days.length-1]:null;
+  const cleanBalance=last?last.balance:dailyRate;
+  // The one place uncategorized backlog is subtracted — after the clean
+  // day-by-day walk, as a lump-sum adjustment to "safe to spend right now".
+  const safeToday=cleanBalance-uncatTotal;
 
   return{
     totalDays,dailyRate,effectiveDay,todayNum,days,
     carryIn:days.length>1?days[days.length-2].balance:0,
-    safeToday:last?last.balance:dailyRate,
+    safeToday,
     spentToday:last?last.spent:0,
+    uncatTotal,
     hasStarted:effectiveDay>0,
     monthOver:effectiveDay>=totalDays&&effectiveDay>0,
   };
@@ -733,6 +746,8 @@ function TrendSparkline({values,overDays,height}){
 // themselves overspend days — so a past overspend keeps a visible, explicit
 // marker on Home for as long as it takes later days to earn it back, rather
 // than fading into a single "carried over" figure after its own day passes.
+// Built entirely from the clean, dated day-by-day balances (never the
+// uncategorized lump), so it only ever flags real, dated overspending.
 function deficitStreak(ledger){
   const days=ledger.days;
   const n=days.length;
@@ -863,6 +878,19 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
   const nextWeekLen=nextWeekRange?(nextWeekRange.end-nextWeekRange.start+1):0;
   const nextWeekBudget=nextWeekRange?ledger.dailyRate*nextWeekLen+ledger.safeToday:0;
 
+  // Full week-by-week summary for the month so far — every week that has at
+  // least started (previous weeks AND the current one), not just the current
+  // week's strip above, so the whole month's pattern is visible at a glance.
+  const dateLabel=d=>new Date(weekYear,weekMonthNum-1,d).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+  const weekSummaries=ledger.hasStarted?weekRanges.filter(r=>r.start<=ledger.effectiveDay).map(r=>{
+    const endElapsed=Math.min(r.end,ledger.effectiveDay);
+    const daysElapsed=endElapsed-r.start+1;
+    const spent=ledger.days.filter(d=>d.day>=r.start&&d.day<=endElapsed).reduce((s,d)=>s+d.spent,0);
+    const planned=daysElapsed*ledger.dailyRate;
+    return{...r,endElapsed,daysElapsed,spent,planned,isCurrent:r===curWeekRange,
+      label:dateLabel(r.start)+' – '+dateLabel(endElapsed)};
+  }):[];
+
   // Remaining After Credit Bills — your last saved Debit balance minus
   // whatever's currently outstanding on SBI + YES (from the Balances page):
   // the real cash left if both cards were paid off today. Falls back to this
@@ -885,7 +913,7 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
       h('span',{style:{fontSize:'1.6rem'}},'⚠️'),
       h('div',{style:{flex:1}},
         h('div',{style:{fontWeight:800,color:C.orange,fontSize:14}},'Uncategorized Spending'),
-        h('div',{style:{fontSize:12,color:C.text2}},'Tap to categorize '+fmtC(uncatTotal)+' — already counted against Safe to Spend')
+        h('div',{style:{fontSize:12,color:C.text2}},'Tap to categorize '+fmtC(uncatTotal)+' — already subtracted from Safe to Spend, but not attributed to any single day until you sort it')
       ),
       h('span',{style:{fontFamily:'monospace',fontWeight:800,color:C.orange,fontSize:16}},fmtC(uncatTotal))
     ),
@@ -925,7 +953,9 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
               ),
               Math.abs(ledger.carryIn)>0.5&&h('div',{style:{fontSize:11.5,fontWeight:600,opacity:.85,marginTop:6}},
                 (ledger.carryIn>=0?'Includes +'+fmtC(ledger.carryIn)+' banked':'Includes −'+fmtC(-ledger.carryIn)+' carried over')+' from earlier days'
-                +(dayWorthLabel(ledger.carryIn,ledger.dailyRate)?' ('+dayWorthLabel(ledger.carryIn,ledger.dailyRate).toLowerCase()+')':''))
+                +(dayWorthLabel(ledger.carryIn,ledger.dailyRate)?' ('+dayWorthLabel(ledger.carryIn,ledger.dailyRate).toLowerCase()+')':'')),
+              uncatTotal>0.5&&h('div',{style:{fontSize:11.5,fontWeight:600,opacity:.85,marginTop:4}},
+                'Also −'+fmtC(uncatTotal)+' uncategorized, not tied to any one day — categorize it for an exact figure')
             )
       ),
       !hasCommitted&&h('div',{style:{marginTop:8,fontSize:11.5,color:C.text3,fontWeight:600,textAlign:'center'}},'Set Fixed, Savings, Family and Debts budgets in Settings for an accurate split — right now your whole income counts as Variable.')
@@ -947,7 +977,9 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
     ),
     /* Today vs Plan — the day's expected vs actual Variable spend, framed in
        "day's worth" terms so a rupee gap reads as intuitively as a rupee
-       figure (e.g. ₹500 under a ₹1,000 plan ≈ "about half a day saved"). */
+       figure (e.g. ₹500 under a ₹1,000 plan ≈ "about half a day saved").
+       Built from real, dated spend only (ledger.spentToday) — the
+       uncategorized backlog never shows up here. */
     variableEnvelope>0&&ledger.hasStarted&&!ledger.monthOver&&(()=>{
       const diff=ledger.dailyRate-ledger.spentToday;
       const over=diff<-0.5;
@@ -1025,6 +1057,31 @@ function Dashboard({data,month,setMonth,setPage,onQuickCategorize}){
       ),
       h('div',{style:{fontSize:11,color:C.text3,fontWeight:600}},
         fmtC(ledger.dailyRate*nextWeekLen)+' plan'+(Math.abs(ledger.safeToday)>0.5?(ledger.safeToday>=0?' + '+fmtC(ledger.safeToday)+' carried in':' − '+fmtC(-ledger.safeToday)+' carried in'):'')+' — based on today’s pace')
+    ),
+    /* Weekly Summary — every week of the month so far (not just the current
+       one), spent vs. planned, so the whole month's week-by-week pattern is
+       visible in one place. */
+    variableEnvelope>0&&weekSummaries.length>0&&h(SectionTitle,null,'Weekly Summary'),
+    variableEnvelope>0&&weekSummaries.length>0&&h('div',{style:{padding:'0 16px',display:'flex',flexDirection:'column',gap:8}},
+      weekSummaries.map(w=>{
+        const over=w.spent>w.planned+0.5;
+        const diffColor=w.planned<=0?C.text3:(over?C.red:C.green);
+        return h('div',{key:w.week,style:{display:'flex',alignItems:'center',gap:10,background:C.card,borderRadius:12,padding:'10px 12px',border:`1.5px solid ${w.isCurrent?C.indigo+'55':C.border}`,boxShadow:C.shadowSm}},
+          h('div',{style:{flexShrink:0,width:40,textAlign:'center'}},
+            h('div',{style:{fontSize:10,fontWeight:800,color:w.isCurrent?C.indigo:C.text3}},'W'+w.week),
+            w.isCurrent&&h('div',{style:{fontSize:8,fontWeight:700,color:C.indigo,marginTop:1}},'NOW')
+          ),
+          h('div',{style:{flex:1,minWidth:0}},
+            h('div',{style:{fontSize:11.5,fontWeight:700,color:C.text}},w.label),
+            h('div',{style:{marginTop:5}},h(Bar,{pct:w.planned>0?w.spent/w.planned*100:(w.spent>0?100:0),color:over?C.red:C.indigo}))
+          ),
+          h('div',{style:{flexShrink:0,textAlign:'right'}},
+            h('div',{style:{fontSize:12,fontWeight:800,fontFamily:'monospace',color:C.text}},fmtC(w.spent)),
+            h('div',{style:{fontSize:10,fontWeight:700,fontFamily:'monospace',color:diffColor}},
+              w.planned<=0?'of '+fmtC(w.planned)+' plan':(over?fmtC(w.spent-w.planned)+' over':fmtC(w.planned-w.spent)+' under'))
+          )
+        );
+      })
     ),
     /* Budget Consumed This Month — spent-vs-budget progress for every
        committed category plus Variable (shown as "flexible" since its
